@@ -1,5 +1,5 @@
-UrutanAkun,User_ID,Kata Sandi
-1,@tresna,tresna123
-2,@radit,radit123
-3,@rayn,rayn123
-4,@dimas,dimas123
+User_ID,Kata Sandi
+@tresna,tresna123
+@radit,radit123
+@rayn,rayn123
+@dimas,dimas123
