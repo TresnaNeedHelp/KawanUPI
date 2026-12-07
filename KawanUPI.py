@@ -7,7 +7,6 @@ csvProfil = "KawanUPI_Profile.csv"
 
 
 
-
 #Keperluan program
 OpsiAplikasi = -1 #dipakai untuk memilih opsi (1), (2), (3). setelah berubah, harus dijadikan -1 biar opsinya ga lanjut
 
