@@ -1,4 +1,4 @@
-#Hanya tampilan
+#modul untuk tampilan
 
 def tampilan_awal():
     print
@@ -11,9 +11,31 @@ def tampilan_awal():
     (3) Keluar dari Aplikasi
     """)
 
+def tampilan_masuk():
+    print
+    ("""
+    KawanUPI
+
+    Masukkan User_ID: (isi input disini)
+    Masukkan Kata Sandi: (isi input disini)
+    
+    """)
+def tampilan_daftar():
+    print
+    ("""
+    KawanUPI
+
+    Buat User_ID: (isi input disini)
+    Buat Kata Sandi: (isi input disini)
+    Konfirmasi Kata Sandi: (isi input disini)
+    """)
+
+
+
 def tampilan_Menu():
     print
     ("""
+
     Selamat Datang di KawanUPI!
 
     Pilih opsi
@@ -21,6 +43,23 @@ def tampilan_Menu():
     (2) Pencarian Spesifik
     (3) Lihat Profil Pribadi
     (4) Keluar dari Aplikasi
+    """)
+
+def tampilan_PencarianAcak(nama,angkatan,prodi,biodata):
+    print
+    (f"""
+    {nama}
+    --------------------------------
+    angkatan: {angkatan}
+    prodi: {prodi}
+
+    biodata:
+    {biodata}
+
+    Pilih Opsi:
+    (1) Edit Nama Display, Angkatan & Prodi
+    (2) Edit Biodata
+    (3) Kembali
     """)
 
 def tampilan_PencarianSpesifik():
@@ -46,11 +85,6 @@ def tampilan_ProfilPribadi(nama, angkatan, prodi, biodata):
 
     biodata:
     {biodata}
-
-
-
-
-
 
     Pilih Opsi:
     (1) Edit Nama Display, Angkatan & Prodi
