@@ -67,7 +67,9 @@ def CheckFailure_OpsiMatch():
         print("tidak ada OpsiMatch tersebut")
     else:
         return OpsiMatch
-        
+
+
+#fitur utama
 def match():
     global OpsiMenu, randomNumber, Nama, Angkatan, Prodi, Biodata, Kontak
     OpsiMenu = 0

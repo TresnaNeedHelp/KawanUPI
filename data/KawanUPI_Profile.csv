@@ -1,2 +1,5 @@
-User_ID,NamaDisplay,Angkatan,Prodi,Biodata
-@tresna,Tresna,26,Rekayasa Perangkat Lunak,"Halo semuanya! aku Tresna :> salam kenaal"
+User_ID,NamaDisplay,Angkatan,Prodi,Biodata,Kontak
+tresna,Tresna,26,Rekayasa Perangkat Lunak,"Halo semuanya! aku Tresna :> salam kenaal",0821
+rayn,rayn,26,Rekayasa Perangkat Lunak,"ini adalah biodata rayn",0888
+radit,rayn,26,Rekayasa Perangkat Lunak,"ini adalah biodata rayn",0888
+dimas,rayn,26,Rekayasa Perangkat Lunak,"ini adalah biodata rayn",0888
