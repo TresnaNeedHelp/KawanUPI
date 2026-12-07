@@ -11,9 +11,20 @@ def tampilan_awal():
     (3) Keluar dari Aplikasi
     """)
 
+def tampilan_masuk():
+    print
+    ("""
+    KawanUPI
+
+    Masukkan User_ID:
+    Masukkan Kata Sandi:
+    
+    """)
+
 def tampilan_Menu():
     print
     ("""
+
     Selamat Datang di KawanUPI!
 
     Pilih opsi
