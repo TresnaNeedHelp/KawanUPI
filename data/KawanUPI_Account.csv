@@ -1,6 +1,6 @@
-id_user,username,password
-U001,tresna,tresna123
-U002,radit,radit123
-U003,rayn,rayn123
-U004,dimas,dimas123
-U005,admin,admin123
+username,password
+tresna,tresna123
+radit,radit123
+rayn,rayn123
+dimas,dimas123
+admin,admin123
