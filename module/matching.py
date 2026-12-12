@@ -1,5 +1,4 @@
 import os
-import csv
 import random
 import pandas as pd
 
@@ -16,7 +15,6 @@ df_Match_Length = len(df_Match)
 
 BiodataDitampilkan = df_Match.sample(n=1).iloc[0]
 
-randomNumber = random.randint(0, df_Match_Length - 1)
 User_ID, Nama, Angkatan, Prodi, Biodata, Kontak = BiodataDitampilkan
 
 OpsiMenu = 3
@@ -31,33 +29,33 @@ def clear_screen():
 
 def tampilan_PencarianAcak(Nama, Angkatan, Prodi, Kontak, Biodata):
     print(rf"""
-     _  __                     _   _ ___ ___ 
-    | |/ /__ ___ __ ____ _ _ _| | | | _ \_ _|
-    | ' </ _` \ V  V / _` | ' \ |_| |  _/| | 
-    |_|\_\__,_|\_/\_/\__,_|_||_\___/|_| |___|
-            __  __      _      _                    
-            |  \/  |__ _| |_ __| |_                  
-            | |\/| / _` |  _/ _| ' \                 
-            |_|  |_\__,_|\__\__|_||_|                
-                                                    
-    {Nama}
-    ============================================
-    Angkatan: {Angkatan}
-    Prodi: {Prodi}
-    Kontak: {Kontak}
+ _  __                     _   _ ___ ___ 
+| |/ /__ ___ __ ____ _ _ _| | | | _ \_ _|
+| ' </ _` \ V  V / _` | ' \ |_| |  _/| | 
+|_|\_\__,_|\_/\_/\__,_|_||_\___/|_| |___|
+         __  __      _      _                    
+        |  \/  |__ _| |_ __| |_                  
+        | |\/| / _` |  _/ _| ' \                 
+        |_|  |_\__,_|\__\__|_||_|                
+                                                
+{Nama}
+============================================
+Angkatan: {Angkatan}
+Prodi: {Prodi}
+Kontak: {Kontak}
 
-    Biodata:
-    {Biodata}
+Biodata:
+{Biodata}
 
     """)
 
 
 def Pilihan_PencarianAcak():
     print("""
-    Pilihan Opsi
-    (1) Interaksi & kirim pesan
-    (2) Lewati
-    (99) Kembali ke menu awal    
+Pilihan Opsi
+(1) Interaksi & kirim pesan
+(2) Lewati
+(99) Kembali ke menu awal    
     """)
 
 
@@ -92,40 +90,22 @@ def OpsiMatch():
         OpsiMenu = 99
 
 
-def KirimPesan():
+def KirimPesan_Match():
     global BisaKirimPesan
     if BisaKirimPesan:
         message = input("Masukkan Pesan anda: \n")
-        kode_baru = "P0001"
 
-        # Cek apakah file interaksi ada dan tidak kosong sebelum dibaca
+        # Cek apakah akhir file sudah memiliki baris baru (\n) tanpa menggunakan .seek()
         if os.path.exists(csvInteraksi) and os.path.getsize(csvInteraksi) > 0:
-            df_interaksi = pd.read_csv(csvInteraksi, dtype=str)
-            if not df_interaksi.empty:
-                kode_terakhir = str(df_interaksi.iloc[-1, 0]).strip()
-                bagian_angka = kode_terakhir[1:]
-                
-                if kode_terakhir.startswith("P") and bagian_angka.isdigit():
-                    panjang_digit = len(bagian_angka)
-                    angka_baru = int(bagian_angka) + 1
-                    kode_baru = f"P{angka_baru:0{panjang_digit}d}"
+            with open(csvInteraksi, mode="r", encoding="utf-8") as f_cek:
+                isi_file = f_cek.read()
+                if len(isi_file) > 0 and isi_file[-1] != "\n":
+                    with open(csvInteraksi, mode="a", encoding="utf-8") as f_enter:
+                        f_enter.write("\n")
 
-        # Cek apakah akhir file sudah memiliki baris baru (\n)
-        perlu_newline = False
-        if os.path.exists(csvInteraksi) and os.path.getsize(csvInteraksi) > 0:
-            with open(csvInteraksi, "rb") as f_cek:
-                f_cek.seek(-1, os.SEEK_END)
-                if f_cek.read(1) != b"\n":
-                    perlu_newline = True
-
-        # Menambahkan baris baru ke KawanUPI_Interaction.csv
-        # menggunakan encoding="utf-8" supaya emoji bisa dipakai
-        # menggunakan newline="" biar setelah menambahkan pesan, posisi menambah pesan selanjutnya di baris baru
-        with open(csvInteraksi, mode="a", newline="", encoding="utf-8") as file:
-            if perlu_newline:
-                file.write("\n")
-            writer = csv.writer(file)
-            writer.writerow([kode_baru, currentPengirim, User_ID, message])
+        # Menambahkan baris baru ke KawanUPI_Interaction.csv menggunakan pandas (kolom: Penerima, Pengirim, Pesan)
+        baris_baru = pd.DataFrame([[User_ID, currentPengirim, message]])
+        baris_baru.to_csv(csvInteraksi, mode="a", header=False, index=False, encoding="utf-8")
 
         print(f"Pesan berhasil dikirim ke {Nama}!")
         input("Tekan apa saja untuk melanjutkan...")
@@ -134,18 +114,19 @@ def KirimPesan():
 
 # fitur utama
 def match():
-    global OpsiMenu, randomNumber, User_ID, Nama, Angkatan, Prodi, Biodata, Kontak
+    global OpsiMenu, User_ID, Nama, Angkatan, Prodi, Biodata, Kontak
     OpsiMenu = 0
 
     # Loop pencarian profil acak terus berjalan hingga pengguna memilih opsi 99 (kembali ke menu awal)
     while OpsiMenu != 99:
         clear_screen()
         User_ID, Nama, Angkatan, Prodi, Biodata, Kontak = df_Match.sample(n=1).iloc[0]
-        
+
         tampilan_PencarianAcak(Nama, Angkatan, Prodi, Kontak, Biodata)
         Pilihan_PencarianAcak()
         OpsiMatch()
-        KirimPesan()
+        KirimPesan_Match()
+
 
 # Biar ga langsung jalan kalau pakai import
 if __name__ == "__main__":
