@@ -34,6 +34,7 @@ def tampilan_Pencarian():
 =========================================
     """)
 
+
 def Pilihan_Pencarian():
     print("""
 Pilihan Opsi
@@ -41,6 +42,7 @@ Pilihan Opsi
 (2) Pencarian berdasarkan string
 (99) Kembali ke menu awal
     """)
+
 
 def CheckFailure_OpsiPencarian():
     pilihan = ""
@@ -53,6 +55,7 @@ def CheckFailure_OpsiPencarian():
             print("Error: Input tidak valid! Pilih 1, 2, atau 99.")
 
     return int(pilihan)
+
 
 def PencarianKategori():
     print("""
@@ -126,8 +129,8 @@ def PencarianString():
         baris for baris in dataProfil
         if any(
             kata_kunci in nilai.lower()
-            for nilai in baris.values()
-            if nilai
+            for kolom, nilai in baris.items()
+            if nilai and kolom.strip().lower() != "user_id"
         )
     ]
 
@@ -153,7 +156,7 @@ def CheckFailure_PilihanProfil(jumlah_profil):
 
 def KirimPesan(profil_tujuan):
     penerima = profil_tujuan.get("User_ID", "").strip()
-    nama_penerima = profil_tujuan.get("NamaDisplay", penerima).strip()
+    nama_penerima = (profil_tujuan.get("Nama") or profil_tujuan.get("NamaDisplay") or penerima).strip()
     pengirim_aktif = account.currentUser
 
     if not penerima:
@@ -226,12 +229,21 @@ def TampilkanHasil(hasilPencarian):
         print("\n===== HASIL PENCARIAN =====")
         print("Jumlah hasil ditemukan :", len(hasilPencarian))
 
-        # Loop menampilkan seluruh profil yang cocok dengan pencarian
+        # Loop menampilkan seluruh profil yang cocok tanpa User_ID dan titik dua sejajar
         for nomor, baris in enumerate(hasilPencarian, start=1):
-            print(f"\n===== PROFIL {nomor} =====")
+            nama = (baris.get("Nama") or baris.get("NamaDisplay") or "-").strip()
+            angkatan = baris.get("Angkatan", "-").strip()
+            prodi = baris.get("Prodi", "-").strip()
+            kontak = baris.get("Kontak", "-").strip()
+            biodata = baris.get("Biodata", "-").strip()
 
-            for kolom, nilai in baris.items():
-                print(f"{kolom}: {nilai}")
+            print(f"\n===== PROFIL {nomor} =====")
+            print(f"{'Nama':<10}: {nama}")
+            print(f"{'Angkatan':<10}: {angkatan}")
+            print(f"{'Prodi':<10}: {prodi}")
+            print(f"{'Kontak':<10}: {kontak}")
+            print()
+            print(f"{'Biodata':<10}: {biodata}")
 
         Pilihan_Interaksi(hasilPencarian)
 
