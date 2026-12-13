@@ -1,288 +1,123 @@
 import os
-import pandas as pd
-import random
-csvLogin = "KawanUPI_Account.csv"
-csvProfil = "KawanUPI_Profile.csv"
 
-
-
-
-#Keperluan program
-OpsiAplikasi = -1 #dipakai untuk memilih opsi (1), (2), (3). setelah berubah, harus dijadikan -1 biar opsinya ga lanjut
-
-#Keperluan Login
-InputUser_ID = ""
-InputPassword = ""
-
-#Keperluan Daftar
-CreateUser_ID = ""
-CreatePassword = ""
-
-CurrentUser_ID = "" #Dipakai biar program tau yang login akun siapa
-
-#keperluan pencarian acak
-acak_vRandom = random.randint(1, len(csvProfil)) #acak pakai nomor, tapi ga memungkinkan
-acak = csvProfil.sample() #pandas, ambil sampel acak
-
-#keperluan pencarian spesifik
-InputPencarian = "" # dipakai untuk pencarian spesifik
-
-#keperluan edit profil
-#pilih opsi dulu
-
-UpdateAngkatan = ""
-UpdateProdi = ""
-UpdateBiodata = ""
-
-
-
-
-#tampilan awal
-def tampilan_awal ():
-    print
-    ("""
-    KawanUPI
-
-    Pilih Opsi
-    (1) Masuk
-    (2) Daftar
-    (3) Keluar dari Aplikasi
-    """)
-
-OpsiAplikasi = input("Pilih salah satu : ")
-
-#Kondisi aplikasi, opsi aplikasi harus selalu -1 jika sudah dipakai
-if OpsiAplikasi == 1:
-    print()
-    OpsiAplikasi == -1
-
-elif OpsiAplikasi == 2:
-    print()
-    OpsiAplikasi == -1
-
-elif OpsiAplikasi == 3:
-    print()
-    OpsiAplikasi == -1
-
-else:
-    print("Tidak ada opsi tersebut")
-    OpsiAplikasi == -1
-
-
-
-#Opsi Masuk
-print
-("""
-KawanUPI
-
-Masukkan ID_Nama Anda : (input ID_Nama)
-Masukkan Kata Sandi Anda : (input kata sandi disini, kalau bisa teksnya harus jadi "*****" saat diketik)
-""")
-
-#Opsi Daftar (setelah daftar, alihkan ke tampilan login)
-print
-("""
-KawanUPI
-
-Buat ID_Nama Anda : (input ID_Nama)
-Buat Kata Sandi Anda : (input kata sandi disini, kalau bisa teksnya harus jadi "*****" saat diketik)
-Konfirmasi Kata Sandi Anda : 
-""")
-
-#untuk tambah ke .csv
-#butuh input 
-with open(csvLogin, "a") as file:
-    file.write(CreateUser_ID, CreatePassword)
-
-
-#Masuk tapi salah ID_Nama atau password
-print
-("""
-KawanUPI
-
-ID_Nama atau Kata sandi yang anda masukkan salah
-(1) Coba lagi
-(2) Daftar
-(3) Kembali ke menu awal
-""")
-if OpsiAplikasi == 1:
-    print("suruh coba lagi")
-    OpsiAplikasi == -1
-
-elif OpsiAplikasi == 2:
-    print("alihkan ke pendaftaran")
-    OpsiAplikasi == -1
-
-elif OpsiAplikasi == 3:
-    print("balikin ke awal")
-    OpsiAplikasi == -1
-
-else:
-    print("Tidak ada opsi tersebut")
-    OpsiAplikasi == -1
-
-
-
-
-#tampilan setelah login
-print
-("""
-Selamat Datang di KawanUPI!
-
-Pilih opsi
-(1) Pencarian Acak
-(2) Pencarian Spesifik
-(3) Lihat Profil Pribadi
-(4) Keluar dari Aplikasi
-""")
-
-if OpsiAplikasi == 1:
-    print("alihkan ke pencarian acak")
-    OpsiAplikasi == -1
-
-elif OpsiAplikasi == 2:
-    print("alihkan ke pencarian spesifik")
-    OpsiAplikasi == -1
-
-elif OpsiAplikasi == 3:
-    print("alihkan ke profil pribadi")
-    OpsiAplikasi == -1
-
-elif OpsiAplikasi == 4:
-    print("alihkan ke menu awal")
-    OpsiAplikasi == -1
-
-
-else:
-    print("Tidak ada opsi tersebut")
-    OpsiAplikasi == -1
-
-#tampilan jika input selain dari 1,2,3,4
-print
-("""
-Selamat Datang di KawanUPI!
-
-Tidak ada opsi tersebut.
-Pilih opsi
-(1) Pencarian Acak
-(2) Pencarian Spesifik
-(3) Lihat Profil Pribadi
-(4) Keluar dari Aplikasi
-""")
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-#tampilan saat mencari acak
-print
-("""
-Nama orang
---------------------------------
-angkatan:
-prodi:
-
-biodata:
-
-
-
-
-
-
-Pilih Opsi:
-(1) Interaksi & kirim pesan
-(2) Lewati
-(3) Cari Spesifik
-(4) Lihat Profil Pribadi
-(5) Keluar dari aplikasi
-""")
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-#tampilan saat mencari spesifik
-print
-("""
-Ketik hal yang ingin anda cari pada biodata seseorang: (disini input buat pencarian)
-""")
-
-print
-("""
-Terdapat (total profil) profil dengan pencarian anda
-(1) Tampilkan
-(2) Keluar dari Pencarian Spesifik
-""")
-
-
-
-
-
-
-#tampilan profil pribadi
-print
-("""
-Nama orang
---------------------------------
-angkatan:
-prodi:
-
-biodata:
-
-
-
-
-
-
-Pilih Opsi:
-(1) Edit Nama Display, Angkatan & Prodi
-(2) Edit Biodata
-(3) Kembali
-""")
-
-
-if OpsiAplikasi == 1:
-    print("Lakukan Edit nama display, angkatan, prodi secara bertahap")
-    OpsiAplikasi == -1
-
-elif OpsiAplikasi == 2:
-    print("Lakukan edit biodata")
-    OpsiAplikasi == -1
-
-elif OpsiAplikasi == 3:
-    print("lakukan keluar")
-    OpsiAplikasi == -1
-
-else:
-    print("Tidak ada opsi tersebut")
-    OpsiAplikasi == -1
+# Import semua fitur dari folder module
+import module.account as account
+import module.matching as matching
+import module.search as search
+import module.notification as notification
+import module.history as history
+import module.profile as profile
+import module.setting as setting
+
+
+def clear_screen():
+    os.system('cls' if os.name == 'nt' else 'clear')
+
+
+def main_menu(id_user):
+    pilihan = ""
+
+    # Loop menu utama berjalan terus selama user belum memilih 99 (Log out / kembali ke menu awal)
+    while pilihan != "99":
+        clear_screen()
+        print(rf"""
+            ___  ___  ___  _____ _   _  ___  ___ _____ _   _ _   _ 
+            |  \/  | / _ \|_   _| \ | | |  \/  ||  ___| \ | | | | |
+            | .  . |/ /_\ \ | | |  \| | | .  . || |__ |  \| | | | |
+            | |\/| ||  _  | | | | . ` | | |\/| ||  __|| . ` | | | |
+            | |  | || | | |_| |_| |\  | | |  | || |___| |\  | |_| |
+            \_|  |_/\_| |_/\___/\_| \_/ \_|  |_/\____/\_| \_/\___/ 
+
+            Akun Aktif: {id_user}
+        """)
+
+        print("1. Match (For You)")
+        print("2. Find")
+        print("3. Notification")
+        print("4. History")
+        print("5. My Profile")
+        print("6. Setting")
+        print("99. Log Out")
+
+        pilihan = input("\nSelect a menu : ").strip()
+
+        if pilihan == "1":
+            matching.currentPengirim = id_user
+            matching.fitur_match()
+
+        elif pilihan == "2":
+            search.search()
+
+        elif pilihan == "3":
+            notification.currentAccount = id_user
+            notification.fitur_notification()
+
+        elif pilihan == "4":
+            history.currentAccount = id_user
+            history.fitur_history()
+
+        elif pilihan == "5":
+            profile.fitur_profile()
+
+        elif pilihan == "6":
+            setting.currentUser = id_user
+            setting.fitur_setting()
+
+        elif pilihan == "99":
+            print("Berhasil log out...")
+
+        else:
+            print("Input tidak valid! Silakan pilih menu yang tersedia.")
+            input("Tekan Enter untuk melanjutkan...")
+
+
+def start_app():
+    select = ""
+
+    # Loop menu awal berjalan terus hingga user memilih 3 (Exit)
+    while select != "3":
+        clear_screen()
+        print(r"""
+         _   __                          _   _______ _____ 
+        | | / /                         | | | | ___ \_   _|
+        | |/ /  __ ___      ____ _ _ __ | | | | |_/ / | |  
+        |    \ / _` \ \ /\ / / _` | '_ \| | | |  __/  | |  
+        | |\  \ (_| |\ V  V / (_| | | | | |_| | |    _| |_ 
+        \_| \_/\__,_| \_/\_/ \__,_|_| |_|\___/\_|    \___/ 
+
+                        FIND YOUR PARTNER                                          
+        """)
+        print("1. Login")
+        print("2. Register")
+        print("3. Exit")
+
+        select = input("\nSelect a menu : ").strip()
+
+        if select == "1":
+            id_user = account.fitur_login()
+            if id_user is not None:
+                main_menu(id_user)
+
+        elif select == "2":
+            id_user = account.fitur_register()
+            if id_user is not None:
+                main_menu(id_user)
+
+        elif select == "3":
+            clear_screen()
+            print(r"""
+           _____ _   _   ___   _   _  _   ____   _______ _   _ 
+          |_   _| | | | / _ \ | \ | || | / /\ \ / /  _  | | | |
+            | | | |_| |/ /_\ \|  \| || |/ /  \ V /| | | | | | |
+            | | |  _  ||  _  || . ` ||    \   \ / | | | | | | |
+            | | | | | || | | || |\  || |\  \  | | \ \_/ / |_| |
+            \_/ \_| |_/\_| |_/\_| \_/\_| \_/  \_/  \___/ \___/ 
+            """)
+
+        else:
+            print("Input tidak valid! Silakan pilih 1, 2, atau 3.")
+            input("Tekan Enter untuk melanjutkan...")
+
+
+if __name__ == "__main__":
+    start_app()
