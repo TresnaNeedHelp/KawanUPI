@@ -32,14 +32,15 @@ def tampilan_PencarianAcak(Nama, Angkatan, Prodi, Kontak, Biodata):
             | |\/| / _` |  _/ _| ' \                 
             |_|  |_\__,_|\__\__|_||_|                
                                                     
-{Nama}
 ====================================================
-Angkatan: {Angkatan}
-Prodi: {Prodi}
-Kontak: {Kontak}
+Nama        : {Nama}
+Angkatan    : {Angkatan}
+Prodi       : {Prodi}
+Kontak      : {Kontak}
 
 Biodata:
 {Biodata}
+====================================================
 
     """)
 
