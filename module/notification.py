@@ -1,9 +1,11 @@
 import os
 import pandas as pd
 import module.account as account
+import module.profile as profile
 
 # keperluan akses csv
 csvInteraksi = "./data/KawanUPI_Interaction.csv"
+csvProfil = "./data/KawanUPI_Profile.csv"
 
 
 # buat bersihin layar
@@ -56,7 +58,7 @@ def KirimPesan_Notif(daftar_pengirim):
                     f_enter.write("\n")
 
     # Menambahkan baris baru ke KawanUPI_Interaction.csv menggunakan pandas (kolom: Penerima, Pengirim, Pesan)
-    baris_baru = pd.DataFrame([[penerima_tujuan, account.currentUser, message]])
+    baris_baru = pd.DataFrame([[penerima_tujuan, account.currentUser.strip(), message]])
     baris_baru.to_csv(csvInteraksi, mode="a", header=False, index=False, encoding="utf-8")
 
     print(f"Pesan berhasil dikirim ke {penerima_tujuan}!")
@@ -94,9 +96,12 @@ def fitur_notification():
     while OpsiNotif != 99:
         clear_screen()
 
-        # Baca data interaksi terbaru dari CSV dan bersihkan spasi pada header kolom
-        df_interaksi = pd.read_csv(csvInteraksi, dtype=str)
+        # Baca data interaksi dan profil terbaru dari CSV lalu bersihkan spasi pada header kolom
+        df_interaksi = pd.read_csv(csvInteraksi, dtype=str).fillna("")
         df_interaksi.columns = df_interaksi.columns.str.strip()
+
+        df_profil = pd.read_csv(csvProfil, dtype=str).fillna("")
+        df_profil.columns = df_profil.columns.str.strip()
 
         akun_aktif = account.currentUser.strip()
         hasil = df_interaksi[df_interaksi["Penerima"].str.strip() == akun_aktif][["Penerima", "Pengirim", "Pesan"]]
@@ -109,11 +114,29 @@ def fitur_notification():
         if hasil.empty:
             print("Belum ada notifikasi.\n")
         else:
-            # Loop menampilkan setiap pesan beserta nomor urutnya
+            # Loop menampilkan setiap pesan beserta info profil & kontak pengirim
             for nomor, (_, row) in enumerate(hasil.iterrows(), start=1):
                 pengirim = row["Pengirim"].strip()
                 daftar_pengirim.append(pengirim)
-                print(f"{nomor}. [{pengirim}]\nPesan:\n\"{row['Pesan']}\"\n")
+
+                cocok_profil = df_profil[df_profil.iloc[:, 0].str.strip().str.lower() == pengirim.lower()]
+                if not cocok_profil.empty:
+                    baris_profil = cocok_profil.iloc[0]
+                    nama_pengirim = str(baris_profil.iloc[1]).strip() if len(baris_profil) > 1 and str(baris_profil.iloc[1]).strip() else pengirim
+                    kontak_asli = str(baris_profil.iloc[5]).strip() if len(baris_profil) > 5 and str(baris_profil.iloc[5]).strip() else "-"
+                else:
+                    nama_pengirim = pengirim
+                    kontak_asli = "-"
+
+                # Cek status relasi dua arah menggunakan fungsi dari module.profile
+                if profile.cek_status_relasi(akun_aktif, pengirim):
+                    kontak_tampil = kontak_asli
+                else:
+                    kontak_tampil = "[Tersembunyi - Balas pesan terlebih dahulu untuk membuka kontak]"
+
+                print(f"{nomor}. {nama_pengirim} (@{pengirim})")
+                print(f"   Kontak : {kontak_tampil}")
+                print(f"   Pesan  :\n   \"{row['Pesan']}\"\n")
 
         # 3. Bagian Footer Menu
         pilihan_notifikasi()

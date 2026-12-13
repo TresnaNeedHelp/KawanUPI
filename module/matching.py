@@ -1,17 +1,18 @@
 import os
 import pandas as pd
 import module.account as account
-currentUser = account.currentUser
+import module.profile as profile
 
 # Keperluan akses csv
 csvProfil = "./data/KawanUPI_Profile.csv"
 csvInteraksi = "./data/KawanUPI_Interaction.csv"
 
-df_Match = pd.read_csv(csvProfil, dtype=str)
-df_Match_Length = len(df_Match)
-
-BiodataDitampilkan = df_Match.sample(n=1).iloc[0]
-User_ID, Nama, Angkatan, Prodi, Biodata, Kontak = BiodataDitampilkan
+User_ID = ""
+Nama = ""
+Angkatan = ""
+Prodi = ""
+Biodata = ""
+Kontak = ""
 
 status_opsi = 0
 BisaKirimPesan = False
@@ -21,7 +22,7 @@ def clear_screen():
     os.system('cls' if os.name == 'nt' else 'clear')
 
 
-def tampilan_PencarianAcak(Nama, Angkatan, Prodi, Kontak, Biodata):
+def tampilan_PencarianAcak(Nama, Angkatan, Prodi, Kontak_Tampil, Biodata):
     print(rf"""
     _  __                     _   _ ___ ___ 
     | |/ /__ ___ __ ____ _ _ _| | | | _ \_ _|
@@ -36,7 +37,7 @@ def tampilan_PencarianAcak(Nama, Angkatan, Prodi, Kontak, Biodata):
 Nama        : {Nama}
 Angkatan    : {Angkatan}
 Prodi       : {Prodi}
-Kontak      : {Kontak}
+Kontak      : {Kontak_Tampil}
 
 Biodata:
 {Biodata}
@@ -89,7 +90,7 @@ def KirimPesan_Match():
     global BisaKirimPesan
     if BisaKirimPesan:
         # Mengambil username akun yang sedang aktif dari module.account
-        
+        pengirim_aktif = account.currentUser.strip()
 
         message = input("Masukkan Pesan anda: \n")
 
@@ -102,10 +103,10 @@ def KirimPesan_Match():
                         f_enter.write("\n")
 
         # Menambahkan baris baru ke KawanUPI_Interaction.csv menggunakan pandas (kolom: Penerima, Pengirim, Pesan)
-        baris_baru = pd.DataFrame([[User_ID, currentUser, message]])
+        baris_baru = pd.DataFrame([[User_ID, pengirim_aktif, message]])
         baris_baru.to_csv(csvInteraksi, mode="a", header=False, index=False, encoding="utf-8")
 
-        print(f"Pesan berhasil dikirim ke {Nama} sebagai {currentUser}!")
+        print(f"Pesan berhasil dikirim ke {Nama} sebagai {pengirim_aktif}!")
         input("Tekan apa saja untuk melanjutkan...")
         BisaKirimPesan = False
 
@@ -115,12 +116,33 @@ def fitur_match():
     global status_opsi, User_ID, Nama, Angkatan, Prodi, Biodata, Kontak
     status_opsi = 0
 
+    df_Match = pd.read_csv(csvProfil, dtype=str).fillna("")
+    df_Match.columns = df_Match.columns.str.strip()
+
+    akun_aktif = account.currentUser.strip()
+    kandidat_match = df_Match[df_Match.iloc[:, 0].str.strip().str.lower() != akun_aktif.lower()]
+
+    if kandidat_match.empty:
+        kandidat_match = df_Match
+
     # Loop pencarian profil acak terus berjalan hingga pengguna memilih opsi 99 (kembali ke menu awal)
     while status_opsi != 99:
         clear_screen()
-        User_ID, Nama, Angkatan, Prodi, Biodata, Kontak = df_Match.sample(n=1).iloc[0]
+        baris = kandidat_match.sample(n=1).iloc[0]
+        User_ID = str(baris.iloc[0]).strip()
+        Nama = str(baris.iloc[1]).strip()
+        Angkatan = str(baris.iloc[2]).strip()
+        Prodi = str(baris.iloc[3]).strip()
+        Biodata = str(baris.iloc[4]).strip()
+        Kontak = str(baris.iloc[5]).strip()
 
-        tampilan_PencarianAcak(Nama, Angkatan, Prodi, Kontak, Biodata)
+        # Cek status relasi dua arah dari module.profile
+        if profile.cek_status_relasi(akun_aktif, User_ID):
+            kontak_tampil = Kontak
+        else:
+            kontak_tampil = "[Tersembunyi - Saling kirim pesan terlebih dahulu untuk membuka kontak]"
+
+        tampilan_PencarianAcak(Nama, Angkatan, Prodi, kontak_tampil, Biodata)
         Pilihan_PencarianAcak()
         proses_OpsiMatch()
         KirimPesan_Match()
