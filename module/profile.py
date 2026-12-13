@@ -2,13 +2,102 @@ import os
 import pandas as pd
 import module.account as account
 
-# Keperluan akses csv
-csvProfil = "./data/KawanUPI_Profile.csv"
-csvInteraksi = "./data/KawanUPI_Interaction.csv"
+# Keperluan akses csv (relatif terhadap folder utama proyek)
+folderProyek = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+csvProfil = os.path.join(folderProyek, "data", "KawanUPI_Profile.csv")
+csvInteraksi = os.path.join(folderProyek, "data", "KawanUPI_Interaction.csv")
 
 
 def clear_screen():
     os.system('cls' if os.name == 'nt' else 'clear')
+
+
+def _baca_data_interaksi():
+    if not os.path.exists(csvInteraksi) or os.path.getsize(csvInteraksi) == 0:
+        return None
+
+    df_interaksi = pd.read_csv(csvInteraksi, dtype=str).fillna("")
+    df_interaksi.columns = df_interaksi.columns.str.strip()
+
+    if len(df_interaksi.columns) < 2:
+        return None
+
+    return df_interaksi
+
+
+def cek_status_relasi(user_pertama, user_kedua):
+    user_a = str(user_pertama).strip().lower()
+    user_b = str(user_kedua).strip().lower()
+
+    if not user_a or not user_b or user_a == user_b:
+        return False
+
+    df_interaksi = _baca_data_interaksi()
+    if df_interaksi is None:
+        return False
+
+    kolom_penerima = df_interaksi.columns[0]
+    kolom_pengirim = df_interaksi.columns[1]
+    kolom_pesan = df_interaksi.columns[2] if len(df_interaksi.columns) >= 3 else None
+
+    a_ke_b = False
+    b_ke_a = False
+
+    # Loop memeriksa seluruh baris interaksi untuk memastikan ada pesan dua arah antara user_a dan user_b
+    for _, row in df_interaksi.iterrows():
+        penerima = str(row[kolom_penerima]).strip().lower()
+        pengirim = str(row[kolom_pengirim]).strip().lower()
+        pesan = str(row[kolom_pesan]).strip() if kolom_pesan is not None else "ada"
+
+        if not penerima or not pengirim or not pesan:
+            continue
+
+        if pengirim == user_a and penerima == user_b:
+            a_ke_b = True
+
+        if pengirim == user_b and penerima == user_a:
+            b_ke_a = True
+
+        if a_ke_b and b_ke_a:
+            return True
+
+    return False
+
+
+def ambil_daftar_relasi(username):
+    user_aktif = str(username).strip()
+    if not user_aktif:
+        return []
+
+    df_interaksi = _baca_data_interaksi()
+    if df_interaksi is None:
+        return []
+
+    kolom_penerima = df_interaksi.columns[0]
+    kolom_pengirim = df_interaksi.columns[1]
+
+    kandidat_map = {}
+
+    # Loop mengumpulkan kandidat pengguna unik yang pernah berinteraksi dengan user_aktif
+    for _, row in df_interaksi.iterrows():
+        penerima = str(row[kolom_penerima]).strip()
+        pengirim = str(row[kolom_pengirim]).strip()
+
+        for calon in (penerima, pengirim):
+            if calon and calon.lower() != user_aktif.lower():
+                kunci = calon.lower()
+                if kunci not in kandidat_map:
+                    kandidat_map[kunci] = calon
+
+    daftar_relasi = []
+
+    # Loop mengecek status relasi setiap kandidat menggunakan fungsi cek_status_relasi
+    for kunci in sorted(kandidat_map.keys()):
+        nama_akun = kandidat_map[kunci]
+        if cek_status_relasi(user_aktif, nama_akun):
+            daftar_relasi.append(nama_akun)
+
+    return daftar_relasi
 
 
 def tampilan_profile(username, nama, angkatan, prodi, kontak, biodata):
@@ -23,7 +112,7 @@ def tampilan_profile(username, nama, angkatan, prodi, kontak, biodata):
     |_|  |_|\_, | |_| |_| \___/_| |_|_\___|
             |__/                           
 
-Profil Saya (@{username})
+Profil Saya ({username})
 ============================================
 Nama     : {nama}
 Angkatan : {angkatan}
@@ -62,50 +151,6 @@ def CheckFailure_OpsiProfile():
             print("Error: Input tidak valid! Harap masukkan angka (1, 2, atau 99).")
 
     return pilihan
-
-
-def ambil_daftar_relasi(username):
-    user_aktif = str(username).strip().lower()
-    if not user_aktif or not os.path.exists(csvInteraksi):
-        return []
-
-    df_interaksi = pd.read_csv(csvInteraksi, dtype=str).fillna("")
-    df_interaksi.columns = df_interaksi.columns.str.strip()
-
-    if len(df_interaksi.columns) < 2:
-        return []
-
-    kolom_penerima = df_interaksi.columns[0]
-    kolom_pengirim = df_interaksi.columns[1]
-    kolom_pesan = df_interaksi.columns[2] if len(df_interaksi.columns) >= 3 else None
-
-    dikirim_ke = set()
-    menerima_dari = set()
-
-    # Loop membaca seluruh baris interaksi untuk mencari siapa saja yang saling berkirim pesan
-    for _, row in df_interaksi.iterrows():
-        penerima = str(row[kolom_penerima]).strip()
-        pengirim = str(row[kolom_pengirim]).strip()
-        pesan = str(row[kolom_pesan]).strip() if kolom_pesan is not None else "ada"
-
-        if not penerima or not pengirim or not pesan:
-            continue
-
-        if pengirim.lower() == user_aktif and penerima.lower() != user_aktif:
-            dikirim_ke.add(penerima)
-
-        if penerima.lower() == user_aktif and pengirim.lower() != user_aktif:
-            menerima_dari.add(pengirim)
-
-    map_mutual = {u.lower(): u for u in dikirim_ke}
-    daftar_relasi = []
-
-    for kandidat in sorted(menerima_dari, key=lambda x: x.lower()):
-        kunci = kandidat.lower()
-        if kunci in map_mutual:
-            daftar_relasi.append(map_mutual[kunci])
-
-    return daftar_relasi
 
 
 def tampilkan_daftar_relasi(username):
