@@ -4,7 +4,7 @@ import pandas as pd
 # Import semua fitur dari folder module
 import module.account as account
 import module.matching as matching
-import module.search as search
+import module.find as find
 import module.notification as notification
 import module.history as history
 import module.profile as profile
@@ -154,8 +154,8 @@ def main_menu(id_user):
             matching.fitur_match()
 
         elif pilihan == "2":
-            search.currentUser = id_user
-            search.fitur_search()
+            find.currentUser = id_user
+            find.fitur_find()
 
         elif pilihan == "3":
             notification.currentAccount = id_user
