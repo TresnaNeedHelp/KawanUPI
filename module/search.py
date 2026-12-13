@@ -33,8 +33,6 @@ def tampilan_Pencarian():
 
 =========================================
     """)
-    print("Jumlah Data Profil:", len(dataProfil))
-
 
 def Pilihan_Pencarian():
     print("""
@@ -44,19 +42,17 @@ Pilihan Opsi
 (99) Kembali ke menu awal
     """)
 
-
 def CheckFailure_OpsiPencarian():
     pilihan = ""
 
     # Loop validasi terus berjalan selama input bukan 1, 2, atau 99
     while pilihan not in ("1", "2", "99"):
-        pilihan = input("Masukkan Pilihan Anda: ").strip()
+        pilihan = input("Masukkan Pilihan Anda : ").strip()
 
         if pilihan not in ("1", "2", "99"):
             print("Error: Input tidak valid! Pilih 1, 2, atau 99.")
 
     return int(pilihan)
-
 
 def PencarianKategori():
     print("""
@@ -69,15 +65,15 @@ Pilihan Kategori
 
     # Loop validasi terus berjalan selama input bukan 1 atau 2
     while kategori not in ("1", "2"):
-        kategori = input("Pilih kategori: ").strip()
+        kategori = input("Pilih kategori : ").strip()
 
         if kategori not in ("1", "2"):
             print("Error: Kategori tidak valid! Pilih 1 atau 2.")
 
     if kategori == "1":
         kolom = "Angkatan"
-        print("Format penulisan: 2026 --> 26")
-        kata_kunci = input("Masukkan nilai Angkatan yang dicari: ").strip()
+        print("Format penulisan : 2026 --> 26")
+        kata_kunci = input("Masukkan nilai Angkatan yang dicari : ").strip()
 
     elif kategori == "2":
         kolom = "Prodi"
@@ -120,7 +116,7 @@ Prodi Tersedia:
 
 
 def PencarianString():
-    kata_kunci = input("Masukkan kata yang ingin dicari: ").strip().lower()
+    kata_kunci = input("Masukkan kata yang ingin dicari : ").strip().lower()
 
     if not kata_kunci:
         print("Kata pencarian tidak boleh kosong!")
@@ -228,7 +224,7 @@ def TampilkanHasil(hasilPencarian):
 
     if hasilPencarian:
         print("\n===== HASIL PENCARIAN =====")
-        print("Jumlah hasil ditemukan:", len(hasilPencarian))
+        print("Jumlah hasil ditemukan :", len(hasilPencarian))
 
         # Loop menampilkan seluruh profil yang cocok dengan pencarian
         for nomor, baris in enumerate(hasilPencarian, start=1):
