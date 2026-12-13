@@ -200,7 +200,7 @@ def start_app():
         print("(2) Daftar")
         print("(3) Keluar aplikasi")
 
-        select = input("\nSelect a menu : ").strip()
+        select = input("\nPilih salah satu menu : ").strip()
 
         if select == "1":
             id_user = account.fitur_login()
