@@ -121,10 +121,10 @@ Silakan lengkapi profil Anda terlebih dahulu sebelum masuk ke menu utama!
 
 
 def main_menu(id_user):
-    pilihan = ""
+    sedang_login = True
 
-    # Loop menu utama berjalan terus selama user belum memilih 99 (Log out / kembali ke menu awal)
-    while pilihan != "99":
+    # Loop menu utama berjalan terus selama user belum melakukan log out dari menu Setting
+    while sedang_login:
         clear_screen()
         print(rf"""
      _  __                     _   _ ___ ___ 
@@ -137,7 +137,7 @@ def main_menu(id_user):
     |_|  |_\__,_|_|_||_|_|  |_\___|_||_\_,_| 
                                             
 
-            Akun saat inii: {id_user}
+            Akun saat ini: {id_user}
 
 1. Match (For You)
 2. Find
@@ -145,10 +145,7 @@ def main_menu(id_user):
 4. History
 5. My Profile
 6. Setting
-99. Log Out
         """)
-
-
 
         pilihan = input("\nSelect a menu : ").strip()
 
@@ -157,6 +154,7 @@ def main_menu(id_user):
             matching.fitur_match()
 
         elif pilihan == "2":
+            search.currentUser = id_user
             search.fitur_search()
 
         elif pilihan == "3":
@@ -174,14 +172,10 @@ def main_menu(id_user):
             setting.currentUser = id_user
             status_setting = setting.fitur_setting()
             if status_setting == "logout":
-                pilihan = "99"
-
-        elif pilihan == "99":
-            account.currentUser = ""
-            print("Berhasil log out...")
+                sedang_login = False
 
         else:
-            print("Input tidak valid! Silakan pilih menu yang tersedia.")
+            print("Input tidak valid! Silakan pilih menu 1 sampai 6.")
             input("Tekan Enter untuk melanjutkan...")
 
 

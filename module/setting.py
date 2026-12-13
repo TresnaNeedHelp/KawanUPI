@@ -145,3 +145,18 @@ def fitur_setting():
         OpsiSetting = CheckFailure_OpsiSetting()
 
         # Ke tampilan detail akun
+        if OpsiSetting == 1:
+            LihatDetailAkun()
+
+    if OpsiSetting == 2:
+        account.currentUser = ""
+        print("Berhasil log out...")
+        input("Tekan Enter untuk kembali ke menu awal...")
+        return "logout"
+
+    return "back"
+
+
+# Biar ga langsung jalan kalau pakai import
+if __name__ == "__main__":
+    fitur_setting()
