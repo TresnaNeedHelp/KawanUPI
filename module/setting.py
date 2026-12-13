@@ -1,20 +1,18 @@
 import os
 import pandas as pd
 import module.account as account
-# keperluan akun
-currentUser = account.currentUser
 
-# keperluan akses csv (sesuaikan path jika dijalankan dari folder module/)
-csvLogin = "/data/KawanUPI_Account.csv"
+# Keperluan akses csv
+csvLogin = "./data/KawanUPI_Account.csv"
 
 OpsiSetting = 0
 
-# buat clear aja si
+
 def clear_screen():
     os.system('cls' if os.name == 'nt' else 'clear')
 
 
-#tampilan utama setting
+# Tampilan utama setting
 def tampilan_setting():
     print(rf""" 
  _  __                     _   _ ___ ___ 
@@ -27,7 +25,7 @@ def tampilan_setting():
     |___/\___|\__|\__|_|_||_\__, |       
                             |___/        
 
-Pengaturan Akun ({currentUser})
+Pengaturan Akun ({account.currentUser})
 ============================================
 """)
 
@@ -35,12 +33,12 @@ Pengaturan Akun ({currentUser})
 def pilihan_setting():
     print("""Pilihan Opsi
 (1) Lihat detail akun sendiri (Username & Password)
-(2) log out, kembali ke login
-(99) kembali ke main menu
+(2) Log out (kembali ke menu awal)
+(99) Kembali ke menu sebelumnya
 """)
 
 
-#tampilan buat opsi (1) di setting
+# Tampilan buat opsi (1) di setting
 def tampilan_detailAkun(username, password):
     print(rf""" 
  _  __                     _   _ ___ ___ 
@@ -67,27 +65,28 @@ Pilihan Opsi
 """)
 
 
-# buat menangani input tidak sesuai saat tampilan setting
+# Buat menangani input tidak sesuai saat tampilan setting
 def CheckFailure_OpsiSetting():
     input_valid = False
     pilihan = 0
 
-    # Loop validasi terus berjalan hingga user memasukkan angka 1 atau 2
+    # Loop validasi terus berjalan hingga user memasukkan angka 1, 2, atau 99
     while not input_valid:
         raw_input = input("Masukkan Pilihan Anda: ").strip()
 
         if raw_input.isdigit():
             pilihan = int(raw_input)
-            if pilihan in (1, 2):
+            if pilihan in (1, 2, 99):
                 input_valid = True
             else:
-                print("Error: Opsi tidak tersedia! Silakan pilih 1 atau 2.")
+                print("Error: Opsi tidak tersedia! Silakan pilih 1, 2, atau 99.")
         else:
-            print("Error: Input tidak valid! Harap masukkan angka (1 atau 2).")
+            print("Error: Input tidak valid! Harap masukkan angka (1, 2, atau 99).")
 
     return pilihan
 
-# buat menangani input tidak sesuai saat tampilan detail akun
+
+# Buat menangani input tidak sesuai saat tampilan detail akun
 def CheckFailure_OpsiDetailAkun():
     input_valid = False
     pilihan = 0
@@ -108,18 +107,17 @@ def CheckFailure_OpsiDetailAkun():
     return pilihan
 
 
-# fitur ngeliat detail akun
+# Fitur ngeliat detail akun
 def LihatDetailAkun():
-
     # Baca file KawanUPI_Account.csv dan bersihkan spasi pada nama kolom
     df_Account = pd.read_csv(csvLogin, dtype=str)
     df_Account.columns = df_Account.columns.str.strip()
 
-    # Ambil 1 baris akun sesuai currentUser berdasarkan kolom pertama (user_id)
-    data_akun = df_Account[df_Account.iloc[:, 0].str.strip() == currentUser]
+    # Ambil 1 baris akun sesuai account.currentUser berdasarkan kolom pertama (username)
+    data_akun = df_Account[df_Account.iloc[:, 0].str.strip() == account.currentUser]
 
     if data_akun.empty:
-        print(f"Data akun untuk '{currentUser}' tidak ditemukan di {csvLogin}.")
+        print(f"Data akun untuk '{account.currentUser}' tidak ditemukan di {csvLogin}.")
         input("Tekan Enter untuk kembali...")
     else:
         username = data_akun.iloc[0, 0].strip()
@@ -133,23 +131,30 @@ def LihatDetailAkun():
             pilihan_detailAkun()
             opsi_detail = CheckFailure_OpsiDetailAkun()
 
-# fitur utama setting
+
+# Fitur utama setting
 def fitur_setting():
     global OpsiSetting
     OpsiSetting = 0
 
-    # Loop utama menu setting terus berjalan hingga user memilih 2 (Log out / kembali ke menu awal)
-    while OpsiSetting != 2:
+    # Loop utama menu setting terus berjalan hingga user memilih 2 (Log out) atau 99 (Kembali)
+    while OpsiSetting not in (2, 99):
         clear_screen()
         tampilan_setting()
         pilihan_setting()
         OpsiSetting = CheckFailure_OpsiSetting()
 
-        # ke tampilan detail akun kalau pilih opsi 1
+        # Ke tampilan detail akun
         if OpsiSetting == 1:
             LihatDetailAkun()
 
-    print("Berhasil log out. Kembali ke menu awal...")
+    if OpsiSetting == 2:
+        account.currentUser = ""
+        print("Berhasil log out...")
+        input("Tekan Enter untuk kembali ke menu awal...")
+        return "logout"
+
+    return "back"
 
 
 # Biar ga langsung jalan kalau pakai import
