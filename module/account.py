@@ -19,6 +19,11 @@ def tampilan_register():
     |   / -_) _` | (_-<  _/ -_) '_|          
     |_|_\___\__, |_/__/\__\___|_|            
             |___/                            
+============================================
+Catatan:
+- Username akan otomatis disimpan dalam huruf kecil.
+- Password bersifat case-sensitive (huruf besar/kecil berpengaruh).
+============================================
     """)
 
 
@@ -46,14 +51,14 @@ def fitur_register():
         clear_screen()
         tampilan_register()
 
-        username = input("Username         : ").strip()
+        username = input("Username         : ").strip().lower()
         password = input("Password         : ").strip()
         confirmPassword = input("Confirm Password : ").strip()
 
         if username == "" or password == "":
             print("\nRequired to fill username and password!")
             input("Tekan Enter untuk input ulang...")
-        elif username in data_account["username"].str.strip().values:
+        elif username in data_account["username"].str.strip().str.lower().values:
             print("\nUsername has been used!")
             input("Tekan Enter untuk input ulang...")
         elif password != confirmPassword:
@@ -74,7 +79,7 @@ def fitur_register():
     new_account = pd.DataFrame([[username, password]])
     new_account.to_csv(file_account, mode="a", header=False, index=False, encoding="utf-8")
 
-    print("\nRegister successful!")
+    print(f"\nRegister successful! Username terdaftar sebagai '{username}'.")
     print("Please Login...")
     input("Tekan Enter untuk melanjutkan ke halaman Login...")
 
@@ -95,12 +100,12 @@ def fitur_login():
         clear_screen()
         tampilan_login()
 
-        username = input("Username : ").strip()
+        username = input("Username : ").strip().lower()
         password = input("Password : ").strip()
 
-        # Mengecek kecocokan username dan password di CSV
+        # Mengecek kecocokan username (huruf kecil) dan password di CSV
         account = data_account[
-            (data_account["username"].str.strip() == username) &
+            (data_account["username"].str.strip().str.lower() == username) &
             (data_account["password"].str.strip() == password)
         ]
 
