@@ -1,12 +1,12 @@
 import os
 import pandas as pd
-
+import module.account as account
 # keperluan akses dari file utama
-currentAccount = "admin"
+currentAccount = account.currentUser
 
 # keperluan akses csv
-csvPesanTerkirim = "../data/KawanUPI_Interaction.csv"
-csvProfile = "../data/KawanUPI_Profile.csv"
+csvPesanTerkirim = "./data/KawanUPI_Interaction.csv"
+csvProfile = "./data/KawanUPI_Profile.csv"
 
 df_PesanTerkirim = pd.read_csv(csvPesanTerkirim, dtype=str)
 df_Profile = pd.read_csv(csvProfile, dtype=str)
@@ -77,10 +77,10 @@ def CheckFailure_OpsiHistory():
 
     # Loop validasi terus berjalan selama input pengguna belum valid (bukan 1 atau 99)
     while not input_valid:
-        raw_input = input("Masukkan Pilihan Anda: ").strip()
+        input_opsiHistory = input("Masukkan Pilihan Anda: ").strip()
 
-        if raw_input.isdigit():
-            pilihan = int(raw_input)
+        if input_opsiHistory.isdigit():
+            pilihan = int(input_opsiHistory)
             if pilihan in (1, 99):
                 input_valid = True
             else:
@@ -97,10 +97,10 @@ def CheckFailure_OpsiDetail():
 
     # Loop validasi terus berjalan hingga user memasukkan angka 99 untuk kembali
     while not input_valid:
-        raw_input = input("Masukkan Pilihan Anda: ").strip()
+        input_opsiHistory = input("Masukkan Pilihan Anda: ").strip()
 
-        if raw_input.isdigit():
-            pilihan = int(raw_input)
+        if input_opsiHistory.isdigit():
+            pilihan = int(input_opsiHistory)
             if pilihan == 99:
                 input_valid = True
             else:
@@ -150,7 +150,7 @@ def LihatDetailProfil(daftar_penerima):
             opsi_detail = CheckFailure_OpsiDetail()
 
 
-def history():
+def fitur_history():
     global OpsiHistory, df_PesanTerkirim, df_Profile
     OpsiHistory = 0
 
@@ -202,4 +202,4 @@ def history():
 
 # Biar ga langsung jalan kalau pakai import
 if __name__ == "__main__":
-    history()
+    fitur_history()
