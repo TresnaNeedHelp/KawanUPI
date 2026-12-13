@@ -1,15 +1,11 @@
 import os
 import pandas as pd
 import module.account as account
-# keperluan akses dari file utama
-currentAccount = account.currentUser
+import module.profile as profile
 
 # keperluan akses csv
 csvPesanTerkirim = "./data/KawanUPI_Interaction.csv"
 csvProfile = "./data/KawanUPI_Profile.csv"
-
-df_PesanTerkirim = pd.read_csv(csvPesanTerkirim, dtype=str)
-df_Profile = pd.read_csv(csvProfile, dtype=str)
 
 OpsiHistory = 0
 
@@ -111,7 +107,7 @@ def CheckFailure_OpsiDetail():
     return pilihan
 
 
-def LihatDetailProfil(daftar_penerima):
+def LihatDetailProfil(daftar_penerima, df_Profile):
     jumlah_riwayat = len(daftar_penerima)
     urutan_valid = False
     indeks_tujuan = 0
@@ -131,43 +127,58 @@ def LihatDetailProfil(daftar_penerima):
             print("Input tidak valid! Masukkan angka sesuai nomor urut.")
 
     id_tujuan = daftar_penerima[indeks_tujuan]
+    akun_aktif = account.currentUser.strip()
 
     # Mengambil 1 baris biodata dari df_Profile sesuai User_ID penerima yang dipilih
-    data_profil = df_Profile[df_Profile["User_ID"].str.strip() == id_tujuan]
+    data_profil = df_Profile[df_Profile.iloc[:, 0].str.strip() == id_tujuan]
 
     if data_profil.empty:
         print(f"Data profil untuk ID '{id_tujuan}' tidak ditemukan di KawanUPI_Profile.csv.")
         input("Tekan Enter untuk kembali...")
     else:
-        User_ID, Nama, Angkatan, Prodi, Biodata, Kontak = data_profil.iloc[0]
+        baris = data_profil.iloc[0]
+        Nama = str(baris.iloc[1]).strip()
+        Angkatan = str(baris.iloc[2]).strip()
+        Prodi = str(baris.iloc[3]).strip()
+        Biodata = str(baris.iloc[4]).strip()
+        Kontak = str(baris.iloc[5]).strip()
+
+        # Cek status relasi dua arah menggunakan fungsi dari module.profile
+        if profile.cek_status_relasi(akun_aktif, id_tujuan):
+            kontak_tampil = Kontak
+        else:
+            kontak_tampil = "[Tersembunyi - Saling kirim pesan terlebih dahulu untuk membuka kontak]"
+
         opsi_detail = 0
 
         # Loop tampilan detail profil terus berjalan hingga user memilih 99 untuk kembali ke riwayat
         while opsi_detail != 99:
             clear_screen()
-            tampilan_detailProfil(Nama, Angkatan, Prodi, Kontak, Biodata)
+            tampilan_detailProfil(Nama, Angkatan, Prodi, kontak_tampil, Biodata)
             pilihan_detailProfil()
             opsi_detail = CheckFailure_OpsiDetail()
 
 
 def fitur_history():
-    global OpsiHistory, df_PesanTerkirim, df_Profile
+    global OpsiHistory
     OpsiHistory = 0
 
     # Loop utama riwayat pesan terus berjalan hingga user memilih opsi 99 (kembali ke menu awal)
     while OpsiHistory != 99:
         clear_screen()
 
+        akun_aktif = account.currentUser.strip()
+
         # Baca ulang data CSV terbaru agar pesan yang baru dikirim langsung muncul
-        df_PesanTerkirim = pd.read_csv(csvPesanTerkirim, dtype=str)
+        df_PesanTerkirim = pd.read_csv(csvPesanTerkirim, dtype=str).fillna("")
         df_PesanTerkirim.columns = df_PesanTerkirim.columns.str.strip()
 
-        df_Profile = pd.read_csv(csvProfile, dtype=str)
+        df_Profile = pd.read_csv(csvProfile, dtype=str).fillna("")
         df_Profile.columns = df_Profile.columns.str.strip()
 
-        # Ambil baris riwayat dengan Pengirim == currentAccount
+        # Ambil baris riwayat dengan Pengirim == akun_aktif
         hasil_riwayat = df_PesanTerkirim[
-            df_PesanTerkirim["Pengirim"].str.strip() == currentAccount
+            df_PesanTerkirim["Pengirim"].str.strip() == akun_aktif
         ][["Penerima", "Pengirim", "Pesan"]]
 
         # 1. Bagian Header
@@ -188,6 +199,7 @@ def fitur_history():
                 nama_tampil = cocok_profil.iloc[0, 1].strip() if not cocok_profil.empty else id_penerima
 
                 print(f"{nomor}. [{nama_tampil}]\nPesan anda:\n\"{row['Pesan']}\"\n")
+
         # 3. Bagian Pilihan Opsi
         pilihan_riwayat()
         OpsiHistory = CheckFailure_OpsiHistory()
@@ -197,7 +209,7 @@ def fitur_history():
                 print("Riwayat masih kosong, tidak ada profil yang bisa dilihat.")
                 input("Tekan Enter untuk melanjutkan...")
             else:
-                LihatDetailProfil(daftar_penerima)
+                LihatDetailProfil(daftar_penerima, df_Profile)
 
 
 # Biar ga langsung jalan kalau pakai import
