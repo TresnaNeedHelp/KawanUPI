@@ -1,6 +1,7 @@
 import os
 import pandas as pd
 import module.account as account
+import module.profile as profile
 
 # keperluan akses csv
 # Mengambil lokasi folder utama proyek (satu tingkat di atas folder module)
@@ -125,31 +126,45 @@ def PencarianString():
         print("Kata pencarian tidak boleh kosong!")
         return []
 
-    hasil = [
-        baris for baris in dataProfil
-        if any(
-            kata_kunci in nilai.lower()
-            for kolom, nilai in baris.items()
-            if nilai and kolom.strip().lower() != "user_id"
+    user_aktif = str(account.currentUser).strip()
+
+    hasil = []
+    # Loop memeriksa kecocokan string tanpa membocorkan kolom user_id maupun kontak yang belum berelasi
+    for baris in dataProfil:
+        id_profil = baris.get("User_ID", "").strip()
+        sudah_relasi = profile.cek_status_relasi(user_aktif, id_profil) or (
+            id_profil.lower() == user_aktif.lower()
         )
-    ]
+
+        cocok = False
+        for kolom, nilai in baris.items():
+            nama_kolom = kolom.strip().lower()
+            if not nilai or nama_kolom == "user_id":
+                continue
+            if nama_kolom == "kontak" and not sudah_relasi:
+                continue
+            if kata_kunci in nilai.lower():
+                cocok = True
+
+        if cocok:
+            hasil.append(baris)
 
     return hasil
 
 
-def CheckFailure_PilihanProfil(jumlah_profil):
+def CheckFailure_PilihanProfil(nomor_awal, nomor_akhir):
     pilihan = ""
 
-    # Loop validasi terus berjalan hingga user memilih nomor urut profil yang sesuai
-    while not pilihan.isdigit() or int(pilihan) < 1 or int(pilihan) > jumlah_profil:
+    # Loop validasi terus berjalan hingga user memilih nomor urut profil yang tampil di halaman saat ini
+    while not pilihan.isdigit() or int(pilihan) < nomor_awal or int(pilihan) > nomor_akhir:
         pilihan = input(
-            f"Pilih nomor profil tujuan (1 - {jumlah_profil}): "
+            f"Pilih nomor profil tujuan ({nomor_awal} - {nomor_akhir}): "
         ).strip()
 
         if not pilihan.isdigit():
             print("Error: Masukkan nomor berupa angka.")
-        elif int(pilihan) < 1 or int(pilihan) > jumlah_profil:
-            print(f"Error: Pilih nomor 1 sampai {jumlah_profil}.")
+        elif int(pilihan) < nomor_awal or int(pilihan) > nomor_akhir:
+            print(f"Error: Pilih nomor {nomor_awal} sampai {nomor_akhir}.")
 
     return int(pilihan) - 1
 
@@ -200,54 +215,106 @@ def KirimPesan(profil_tujuan):
     input("Tekan Enter untuk melanjutkan...")
 
 
-def Pilihan_Interaksi(hasil):
-    print("""
-Pilihan Opsi
-(1) Interaksi & kirim pesan
-(99) Kembali
-    """)
+def Pilihan_Interaksi(hasil, nomor_awal, nomor_akhir, ada_halaman_sebelumnya, ada_halaman_berikutnya):
+    print("\nPilihan Opsi")
+    print("(1) Interaksi & kirim pesan")
 
+    opsi_valid = ["1"]
+
+    if ada_halaman_berikutnya:
+        print("(2) Lanjut (halaman berikutnya)")
+        opsi_valid.append("2")
+
+    if ada_halaman_sebelumnya:
+        print("(3) Kembali (halaman sebelumnya)")
+        opsi_valid.append("3")
+
+    print("(99) Kembali ke menu pencarian\n")
+    opsi_valid.append("99")
+
+    daftar_opsi_teks = ", ".join(opsi_valid)
     pilihan = ""
 
-    # Loop validasi terus berjalan selama input bukan 1 atau 99
-    while pilihan not in ("1", "99"):
+    # Loop validasi terus berjalan selama input tidak sesuai opsi halaman yang tersedia
+    while pilihan not in opsi_valid:
         pilihan = input("Masukkan Pilihan Anda : ").strip()
 
-        if pilihan not in ("1", "99"):
-            print("Error: Input tidak valid! Pilih 1 atau 99.")
+        if pilihan not in opsi_valid:
+            print(f"Error: Input tidak valid! Pilih {daftar_opsi_teks}.")
 
     if pilihan == "1":
-        indeks_tujuan = CheckFailure_PilihanProfil(len(hasil))
+        indeks_tujuan = CheckFailure_PilihanProfil(nomor_awal, nomor_akhir)
         KirimPesan(hasil[indeks_tujuan])
+
+    return pilihan
 
 
 def TampilkanHasil(hasilPencarian):
-    clear_screen()
-    tampilan_Pencarian()
-
     if hasilPencarian:
-        print("\n===== HASIL PENCARIAN =====")
-        print("Jumlah hasil ditemukan :", len(hasilPencarian))
+        total_hasil = len(hasilPencarian)
+        batas_per_halaman = 5
+        indeks_awal = 0
+        selesai_lihat = False
 
-        # Loop menampilkan seluruh profil yang cocok tanpa User_ID dan titik dua sejajar
-        for nomor, baris in enumerate(hasilPencarian, start=1):
-            nama = (baris.get("Nama") or baris.get("NamaDisplay") or "-").strip()
-            angkatan = baris.get("Angkatan", "-").strip()
-            prodi = baris.get("Prodi", "-").strip()
-            kontak = baris.get("Kontak", "-").strip()
-            biodata = baris.get("Biodata", "-").strip()
+        # Loop menampilkan hasil pencarian maksimal 5 profil per halaman hingga user kembali ke menu pencarian atau mengirim pesan
+        while not selesai_lihat:
+            clear_screen()
+            tampilan_Pencarian()
 
-            print(f"\n===== PROFIL {nomor} =====")
-            print(f"{'Nama':<10}: {nama}")
-            print(f"{'Angkatan':<10}: {angkatan}")
-            print(f"{'Prodi':<10}: {prodi}")
-            print(f"{'Kontak':<10}: {kontak}")
-            print()
-            print(f"{'Biodata':<10}: {biodata}")
+            indeks_akhir = min(indeks_awal + batas_per_halaman, total_hasil)
+            potongan_hasil = hasilPencarian[indeks_awal:indeks_akhir]
 
-        Pilihan_Interaksi(hasilPencarian)
+            user_aktif = str(account.currentUser).strip()
+
+            print("\n===== HASIL PENCARIAN =====")
+            print("Jumlah hasil ditemukan :", total_hasil)
+            print(f"Menampilkan profil     : {indeks_awal + 1} - {indeks_akhir} dari {total_hasil}")
+
+            # Loop menampilkan maksimal 5 profil pada halaman aktif dan mengecek status relasi via module.profile
+            for nomor, baris in enumerate(potongan_hasil, start=indeks_awal + 1):
+                id_profil = baris.get("User_ID", "").strip()
+                nama = (baris.get("Nama") or baris.get("NamaDisplay") or "-").strip()
+                angkatan = baris.get("Angkatan", "-").strip()
+                prodi = baris.get("Prodi", "-").strip()
+                biodata = baris.get("Biodata", "-").strip()
+
+                sudah_relasi = profile.cek_status_relasi(user_aktif, id_profil) or (
+                    id_profil.lower() == user_aktif.lower()
+                )
+
+                if sudah_relasi:
+                    kontak = baris.get("Kontak", "-").strip()
+                else:
+                    kontak = "[Tersembunyi - Saling kirim pesan untuk melihat kontak]"
+
+                print(f"\n===== PROFIL {nomor} =====")
+                print(f"{'Nama':<10}: {nama}")
+                print(f"{'Angkatan':<10}: {angkatan}")
+                print(f"{'Prodi':<10}: {prodi}")
+                print(f"{'Kontak':<10}: {kontak}")
+                print()
+                print(f"{'Biodata':<10}: {biodata}")
+
+            ada_halaman_sebelumnya = indeks_awal > 0
+            ada_halaman_berikutnya = indeks_akhir < total_hasil
+            aksi = Pilihan_Interaksi(
+                hasilPencarian,
+                indeks_awal + 1,
+                indeks_akhir,
+                ada_halaman_sebelumnya,
+                ada_halaman_berikutnya
+            )
+
+            if aksi == "2" and ada_halaman_berikutnya:
+                indeks_awal += batas_per_halaman
+            elif aksi == "3" and ada_halaman_sebelumnya:
+                indeks_awal = max(0, indeks_awal - batas_per_halaman)
+            else:
+                selesai_lihat = True
 
     else:
+        clear_screen()
+        tampilan_Pencarian()
         print("\nData tidak ditemukan!")
         input("Tekan Enter untuk melanjutkan...")
 
