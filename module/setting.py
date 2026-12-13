@@ -1,21 +1,23 @@
 import os
 import pandas as pd
-
-# keperluan akses dari file utama
-currentUser = "admin"
+import module.account as account
+# keperluan akun
+currentUser = account.currentUser
 
 # keperluan akses csv (sesuaikan path jika dijalankan dari folder module/)
-csvLogin = "../data/KawanUPI_Account.csv"
+csvLogin = "/data/KawanUPI_Account.csv"
 
 OpsiSetting = 0
 
-
+# buat clear aja si
 def clear_screen():
     os.system('cls' if os.name == 'nt' else 'clear')
 
 
+#tampilan utama setting
 def tampilan_setting():
-    print(rf""" _  __                     _   _ ___ ___ 
+    print(rf""" 
+ _  __                     _   _ ___ ___ 
 | |/ /__ ___ __ ____ _ _ _| | | | _ \_ _|
 | ' </ _` \ V  V / _` | ' \ |_| |  _/| | 
 |_|\_\__,_|\_/\_/\__,_|_||_\___/|_| |___|
@@ -33,12 +35,15 @@ Pengaturan Akun ({currentUser})
 def pilihan_setting():
     print("""Pilihan Opsi
 (1) Lihat detail akun sendiri (Username & Password)
-(2) Log out (Kembali ke menu awal)
+(2) log out, kembali ke login
+(99) kembali ke main menu
 """)
 
 
+#tampilan buat opsi (1) di setting
 def tampilan_detailAkun(username, password):
-    print(rf""" _  __                     _   _ ___ ___ 
+    print(rf""" 
+ _  __                     _   _ ___ ___ 
 | |/ /__ ___ __ ____ _ _ _| | | | _ \_ _|
 | ' </ _` \ V  V / _` | ' \ |_| |  _/| | 
 |_|\_\__,_|\_/\_/\__,_|_||_\___/|_| |___|
@@ -56,11 +61,13 @@ Password : {password}
 
 
 def pilihan_detailAkun():
-    print("""Pilihan Opsi
+    print("""
+Pilihan Opsi
 (99) Kembali ke menu setting
 """)
 
 
+# buat menangani input tidak sesuai saat tampilan setting
 def CheckFailure_OpsiSetting():
     input_valid = False
     pilihan = 0
@@ -80,7 +87,7 @@ def CheckFailure_OpsiSetting():
 
     return pilihan
 
-
+# buat menangani input tidak sesuai saat tampilan detail akun
 def CheckFailure_OpsiDetailAkun():
     input_valid = False
     pilihan = 0
@@ -101,7 +108,9 @@ def CheckFailure_OpsiDetailAkun():
     return pilihan
 
 
+# fitur ngeliat detail akun
 def LihatDetailAkun():
+
     # Baca file KawanUPI_Account.csv dan bersihkan spasi pada nama kolom
     df_Account = pd.read_csv(csvLogin, dtype=str)
     df_Account.columns = df_Account.columns.str.strip()
@@ -124,8 +133,8 @@ def LihatDetailAkun():
             pilihan_detailAkun()
             opsi_detail = CheckFailure_OpsiDetailAkun()
 
-
-def setting():
+# fitur utama setting
+def fitur_setting():
     global OpsiSetting
     OpsiSetting = 0
 
@@ -136,6 +145,7 @@ def setting():
         pilihan_setting()
         OpsiSetting = CheckFailure_OpsiSetting()
 
+        # ke tampilan detail akun kalau pilih opsi 1
         if OpsiSetting == 1:
             LihatDetailAkun()
 
@@ -144,4 +154,4 @@ def setting():
 
 # Biar ga langsung jalan kalau pakai import
 if __name__ == "__main__":
-    setting()
+    fitur_setting()
