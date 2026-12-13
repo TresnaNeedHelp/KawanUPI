@@ -1,35 +1,29 @@
 import os
 import pandas as pd
+import module.account as account
 
 # keperluan akun
-currentAccount = "tresna"
+currentUser = account.currentUser
 
 # keperluan akses csv
-csvInteraksi = "../data/KawanUPI_Interaction.csv"
+csvInteraksi = "./data/KawanUPI_Interaction.csv"
 
-
+# buat bersihin layar
 def clear_screen():
     os.system('cls' if os.name == 'nt' else 'clear')
 
-
+# buat menangani input tidak sesuai saat tampilan notifikasi
 def CheckFailure_OpsiNotif():
-    input_valid = False
-    pilihan = 0
+    input_opsiNotification = ""
 
-    # Loop sampai user masukin angka 1 atau 99
-    while not input_valid:
-        raw_input = input("Masukkan Pilihan Anda: ").strip()
+    # Loop berjalan selama input bukan "1" dan bukan "99"
+    while input_opsiNotification not in ("1", "99"):
+        input_opsiNotification = input("Masukkan Pilihan Anda: ").strip()
 
-        if raw_input.isdigit():
-            pilihan = int(raw_input)
-            if pilihan in (1, 99):
-                input_valid = True
-            else:
-                print("Error: Opsi tidak tersedia! Silakan pilih 1 atau 99.")
-        else:
-            print("Error: Input tidak valid! Harap masukkan angka (1 atau 99).")
+        if input_opsiNotification not in ("1", "99"):
+            print("Error: Input tidak valid! Silakan masukkan angka 1 atau 99.")
 
-    return pilihan
+    return int(input_opsiNotification)
 
 
 def KirimPesan_Notif(daftar_pengirim):
@@ -63,7 +57,7 @@ def KirimPesan_Notif(daftar_pengirim):
                     f_enter.write("\n")
 
     # Menambahkan baris baru ke KawanUPI_Interaction.csv menggunakan pandas (kolom: Penerima, Pengirim, Pesan)
-    baris_baru = pd.DataFrame([[penerima_tujuan, currentAccount, message]])
+    baris_baru = pd.DataFrame([[penerima_tujuan, currentUser, message]])
     baris_baru.to_csv(csvInteraksi, mode="a", header=False, index=False, encoding="utf-8")
 
     print(f"Pesan berhasil dikirim ke {penerima_tujuan}!")
@@ -94,16 +88,16 @@ Pilihan Opsi
 """)
 
 
-def notification():
-    opsi_notif = 0
+def fitur_notification():
+    OpsiNotif = 0
 
     # Loop utama menu notifikasi terus berjalan hingga user memilih 99 (kembali ke menu awal)
-    while opsi_notif != 99:
+    while OpsiNotif != 99:
         clear_screen()
 
         # Baca data interaksi terbaru dari CSV
         df_interaksi = pd.read_csv(csvInteraksi, dtype=str)
-        hasil = df_interaksi[df_interaksi["Penerima"].str.strip() == currentAccount][["Penerima", "Pengirim", "Pesan"]]
+        hasil = df_interaksi[df_interaksi["Penerima"].str.strip() == currentUser][["Penerima", "Pengirim", "Pesan"]]
 
         # 1. Bagian Header
         tampilan_notification()
@@ -122,9 +116,9 @@ def notification():
         # 3. Bagian Footer Menu
         pilihan_notifikasi()
 
-        opsi_notif = CheckFailure_OpsiNotif()
+        OpsiNotif = CheckFailure_OpsiNotif()
 
-        if opsi_notif == 1:
+        if OpsiNotif == 1:
             if len(daftar_pengirim) == 0:
                 print("Tidak ada pengirim yang dapat dibalas karena notifikasi kosong.")
                 input("Tekan Enter untuk melanjutkan...")
@@ -134,4 +128,4 @@ def notification():
 
 # Biar ga langsung jalan kalau pakai import
 if __name__ == "__main__":
-    notification()
+    fitur_notification()
