@@ -1,25 +1,19 @@
 import os
-import random
 import pandas as pd
+import module.account as account
+currentUser = account.currentUser
 
-# keperluan akses dari file utama
-# current pengirim ini harus mendapatkan nama akun yang sedang login, sementara ini pakai admin dulu
-currentPengirim = "admin"
-
-# keperluan akses csv
-csvProfil = "../data/KawanUPI_Profile.csv"
-csvInteraksi = "../data/KawanUPI_Interaction.csv"
+# Keperluan akses csv
+csvProfil = "./data/KawanUPI_Profile.csv"
+csvInteraksi = "./data/KawanUPI_Interaction.csv"
 
 df_Match = pd.read_csv(csvProfil, dtype=str)
 df_Match_Length = len(df_Match)
 
 BiodataDitampilkan = df_Match.sample(n=1).iloc[0]
-
 User_ID, Nama, Angkatan, Prodi, Biodata, Kontak = BiodataDitampilkan
 
-OpsiMenu = 3
-
-# keperluan interaksi
+status_opsi = 0
 BisaKirimPesan = False
 
 
@@ -29,17 +23,17 @@ def clear_screen():
 
 def tampilan_PencarianAcak(Nama, Angkatan, Prodi, Kontak, Biodata):
     print(rf"""
- _  __                     _   _ ___ ___ 
-| |/ /__ ___ __ ____ _ _ _| | | | _ \_ _|
-| ' </ _` \ V  V / _` | ' \ |_| |  _/| | 
-|_|\_\__,_|\_/\_/\__,_|_||_\___/|_| |___|
-         __  __      _      _                    
-        |  \/  |__ _| |_ __| |_                  
-        | |\/| / _` |  _/ _| ' \                 
-        |_|  |_\__,_|\__\__|_||_|                
-                                                
+    _  __                     _   _ ___ ___ 
+    | |/ /__ ___ __ ____ _ _ _| | | | _ \_ _|
+    | ' </ _` \ V  V / _` | ' \ |_| |  _/| | 
+    |_|\_\__,_|\_/\_/\__,_|_||_\___/|_| |___|
+            __  __      _      _                    
+            |  \/  |__ _| |_ __| |_                  
+            | |\/| / _` |  _/ _| ' \                 
+            |_|  |_\__,_|\__\__|_||_|                
+                                                    
 {Nama}
-============================================
+====================================================
 Angkatan: {Angkatan}
 Prodi: {Prodi}
 Kontak: {Kontak}
@@ -79,20 +73,23 @@ def CheckFailure_OpsiMatch():
     return pilihan
 
 
-def OpsiMatch():
-    global BisaKirimPesan, OpsiMenu
+def proses_OpsiMatch():
+    global BisaKirimPesan, status_opsi
     pilihan = CheckFailure_OpsiMatch()
     if pilihan == 1:
         BisaKirimPesan = True
     elif pilihan == 2:
         BisaKirimPesan = False
     elif pilihan == 99:
-        OpsiMenu = 99
+        status_opsi = 99
 
 
 def KirimPesan_Match():
     global BisaKirimPesan
     if BisaKirimPesan:
+        # Mengambil username akun yang sedang aktif dari module.account
+        
+
         message = input("Masukkan Pesan anda: \n")
 
         # Cek apakah akhir file sudah memiliki baris baru (\n) tanpa menggunakan .seek()
@@ -104,30 +101,30 @@ def KirimPesan_Match():
                         f_enter.write("\n")
 
         # Menambahkan baris baru ke KawanUPI_Interaction.csv menggunakan pandas (kolom: Penerima, Pengirim, Pesan)
-        baris_baru = pd.DataFrame([[User_ID, currentPengirim, message]])
+        baris_baru = pd.DataFrame([[User_ID, currentUser, message]])
         baris_baru.to_csv(csvInteraksi, mode="a", header=False, index=False, encoding="utf-8")
 
-        print(f"Pesan berhasil dikirim ke {Nama}!")
+        print(f"Pesan berhasil dikirim ke {Nama} sebagai {currentUser}!")
         input("Tekan apa saja untuk melanjutkan...")
         BisaKirimPesan = False
 
 
-# fitur utama
-def match():
-    global OpsiMenu, User_ID, Nama, Angkatan, Prodi, Biodata, Kontak
-    OpsiMenu = 0
+# Fitur utama
+def fitur_match():
+    global status_opsi, User_ID, Nama, Angkatan, Prodi, Biodata, Kontak
+    status_opsi = 0
 
     # Loop pencarian profil acak terus berjalan hingga pengguna memilih opsi 99 (kembali ke menu awal)
-    while OpsiMenu != 99:
+    while status_opsi != 99:
         clear_screen()
         User_ID, Nama, Angkatan, Prodi, Biodata, Kontak = df_Match.sample(n=1).iloc[0]
 
         tampilan_PencarianAcak(Nama, Angkatan, Prodi, Kontak, Biodata)
         Pilihan_PencarianAcak()
-        OpsiMatch()
+        proses_OpsiMatch()
         KirimPesan_Match()
 
 
 # Biar ga langsung jalan kalau pakai import
 if __name__ == "__main__":
-    match()
+    fitur_match()
