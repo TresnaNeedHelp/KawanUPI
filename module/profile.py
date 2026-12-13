@@ -4,6 +4,7 @@ import module.account as account
 
 # Keperluan akses csv
 csvProfil = "./data/KawanUPI_Profile.csv"
+csvInteraksi = "./data/KawanUPI_Interaction.csv"
 
 
 def clear_screen():
@@ -38,6 +39,7 @@ Biodata:
 def pilihan_profile():
     print("""Pilihan Opsi
 (1) Update profile
+(2) Daftar relasi
 (99) Kembali ke main menu
 """)
 
@@ -46,20 +48,116 @@ def CheckFailure_OpsiProfile():
     input_valid = False
     pilihan = 0
 
-    # Loop validasi terus berjalan hingga user memasukkan angka 1 atau 99
+    # Loop validasi terus berjalan hingga user memasukkan angka 1, 2, atau 99
     while not input_valid:
         raw_input = input("Masukkan Pilihan Anda: ").strip()
 
         if raw_input.isdigit():
             pilihan = int(raw_input)
-            if pilihan in (1, 99):
+            if pilihan in (1, 2, 99):
                 input_valid = True
             else:
-                print("Error: Opsi tidak tersedia! Silakan pilih 1 atau 99.")
+                print("Error: Opsi tidak tersedia! Silakan pilih 1, 2, atau 99.")
         else:
-            print("Error: Input tidak valid! Harap masukkan angka (1 atau 99).")
+            print("Error: Input tidak valid! Harap masukkan angka (1, 2, atau 99).")
 
     return pilihan
+
+
+def ambil_daftar_relasi(username):
+    user_aktif = str(username).strip().lower()
+    if not user_aktif or not os.path.exists(csvInteraksi):
+        return []
+
+    df_interaksi = pd.read_csv(csvInteraksi, dtype=str).fillna("")
+    df_interaksi.columns = df_interaksi.columns.str.strip()
+
+    if len(df_interaksi.columns) < 2:
+        return []
+
+    kolom_penerima = df_interaksi.columns[0]
+    kolom_pengirim = df_interaksi.columns[1]
+    kolom_pesan = df_interaksi.columns[2] if len(df_interaksi.columns) >= 3 else None
+
+    dikirim_ke = set()
+    menerima_dari = set()
+
+    # Loop membaca seluruh baris interaksi untuk mencari siapa saja yang saling berkirim pesan
+    for _, row in df_interaksi.iterrows():
+        penerima = str(row[kolom_penerima]).strip()
+        pengirim = str(row[kolom_pengirim]).strip()
+        pesan = str(row[kolom_pesan]).strip() if kolom_pesan is not None else "ada"
+
+        if not penerima or not pengirim or not pesan:
+            continue
+
+        if pengirim.lower() == user_aktif and penerima.lower() != user_aktif:
+            dikirim_ke.add(penerima)
+
+        if penerima.lower() == user_aktif and pengirim.lower() != user_aktif:
+            menerima_dari.add(pengirim)
+
+    map_mutual = {u.lower(): u for u in dikirim_ke}
+    daftar_relasi = []
+
+    for kandidat in sorted(menerima_dari, key=lambda x: x.lower()):
+        kunci = kandidat.lower()
+        if kunci in map_mutual:
+            daftar_relasi.append(map_mutual[kunci])
+
+    return daftar_relasi
+
+
+def tampilkan_daftar_relasi(username):
+    clear_screen()
+    print(rf"""
+  _  __                     _   _ ___ ___ 
+ | |/ /__ ___ __ ____ _ _ _| | | | _ \_ _|
+ | ' </ _` \ V  V / _` | ' \ |_| |  _/| | 
+ |_|\_\__,_|\_/\_/\__,_|_||_\___/|_| |___|
+    | _ \___| |__ _| |_(_)___ _ _  ___    
+    |   / -_) / _` |  _| / _ \ ' \(_-<    
+    |_|_\___|_\__,_|\__|_\___/_||_/__/ 
+
+Daftar Relasi
+============================================
+    """)
+
+    relasi_list = ambil_daftar_relasi(username)
+
+    if not relasi_list:
+        print("Belum ada relasi (belum ada pengguna yang saling berkirim pesan dengan Anda).")
+    else:
+        df_profil = pd.read_csv(csvProfil, dtype=str).fillna("")
+        df_profil.columns = df_profil.columns.str.strip()
+        kolom_id = df_profil.columns[0]
+
+        print(f"Total Relasi: {len(relasi_list)}\n")
+
+        # Loop menampilkan setiap akun yang berstatus relasi tanpa menampilkan User_ID
+        for nomor, rekan in enumerate(relasi_list, start=1):
+            cocok = df_profil[df_profil[kolom_id].str.strip().str.lower() == rekan.strip().lower()]
+
+            if not cocok.empty:
+                baris = cocok.iloc[0]
+                nama_rekan = str(baris.iloc[1]).strip() if len(baris) > 1 and str(baris.iloc[1]).strip() else "Pengguna KawanUPI"
+                angkatan_rekan = str(baris.iloc[2]).strip() if len(baris) > 2 else "-"
+                prodi_rekan = str(baris.iloc[3]).strip() if len(baris) > 3 else "-"
+                kontak_rekan = str(baris.iloc[5]).strip() if len(baris) > 5 else "-"
+            else:
+                nama_rekan = "Pengguna KawanUPI"
+                angkatan_rekan = "-"
+                prodi_rekan = "-"
+                kontak_rekan = "-"
+
+            print(f"{nomor}. {nama_rekan}  [RELASI]")
+            print(f"   Status   : Relasi (Saling kirim pesan)")
+            print(f"   Angkatan : {angkatan_rekan}")
+            print(f"   Prodi    : {prodi_rekan}")
+            print(f"   Kontak   : {kontak_rekan}")
+            print("--------------------------------------------")
+
+    input("\nTekan Enter untuk kembali ke halaman profil...")
 
 
 def update_profile(username):
@@ -200,6 +298,8 @@ def fitur_profile():
 
         if opsi_profile == 1:
             update_profile(akun_aktif)
+        elif opsi_profile == 2:
+            tampilkan_daftar_relasi(akun_aktif)
 
 
 if __name__ == "__main__":
