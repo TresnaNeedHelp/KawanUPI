@@ -1,126 +1,182 @@
-import csv
 import os
+import pandas as pd
+import module.account as account
 
-# Menentukan lokasi file CSV relatif terhadap struktur folder proyek
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FILE_CSV = os.path.join(BASE_DIR, "data", "KawanUPI_Profile.csv")
-KOLOM_CSV = ["User_ID", "NamaDisplay", "Angkatan", "Prodi", "Biodata"]
-
-
-def muat_data_user(user_id):
-    """Membaca data pengguna berdasarkan User_ID dari KawanUPI_Profile.csv."""
-    if os.path.exists(FILE_CSV):
-        with open(FILE_CSV, mode="r", newline="", encoding="utf-8") as file:
-            reader = csv.DictReader(file)
-            for row in reader:
-                if row["User_ID"] == user_id:
-                    return row
-
-    # Data default jika User_ID belum terdaftar di CSV
-    return {
-        "User_ID": user_id,
-        "NamaDisplay": user_id.lstrip("@"),
-        "Angkatan": "-",
-        "Prodi": "-",
-        "Biodata": "-",
-    }
+csvProfil = "./data/KawanUPI_Profile.csv"
+currentUser = account.currentUser
 
 
-def simpan_data_user(user_data):
-    """Menyimpan perubahan data pengguna ke KawanUPI_Profile.csv."""
-    semua_data = []
-    user_ditemukan = False
-
-    if os.path.exists(FILE_CSV):
-        with open(FILE_CSV, mode="r", newline="", encoding="utf-8") as file:
-            reader = csv.DictReader(file)
-            for row in reader:
-                if row["User_ID"] == user_data["User_ID"]:
-                    semua_data.append(user_data)
-                    user_ditemukan = True
-                else:
-                    semua_data.append(row)
-
-    if not user_ditemukan:
-        semua_data.append(user_data)
-
-    os.makedirs(os.path.dirname(FILE_CSV), exist_ok=True)
-    with open(FILE_CSV, mode="w", newline="", encoding="utf-8") as file:
-        writer = csv.DictWriter(file, fieldnames=KOLOM_CSV)
-        writer.writeheader()
-        writer.writerows(semua_data)
+def clear_screen():
+    os.system('cls' if os.name == 'nt' else 'clear')
 
 
-def tampilkan_profil(user_data):
-    """Menampilkan data profil pribadi pengguna."""
-    print("\n" + "=" * 40)
-    print("             PROFIL PRIBADI")
-    print("=" * 40)
-    print(f"User ID  : {user_data.get('User_ID', '-')}")
-    print(f"Nama     : {user_data.get('NamaDisplay', '-')}")
-    print(f"Angkatan : {user_data.get('Angkatan', '-')}")
-    print(f"Prodi    : {user_data.get('Prodi', '-')}")
-    print(f"Biodata  : {user_data.get('Biodata', '-')}")
-    print("=" * 40)
+def _baca_profil_csv():
+    # Pastikan file dan direktori tersedia
+    folder_data = os.path.dirname(csvProfil)
+    if folder_data and not os.path.exists(folder_data):
+        os.makedirs(folder_data)
+
+    kolom_standar = ["User_ID", "Nama", "Angkatan", "Prodi", "Biodata", "Kontak"]
+
+    if not os.path.exists(csvProfil) or os.path.getsize(csvProfil) == 0:
+        df_kosong = pd.DataFrame(columns=kolom_standar)
+        df_kosong.to_csv(csvProfil, index=False, encoding="utf-8")
+        return df_kosong
+
+    df = pd.read_csv(csvProfil, dtype=str).fillna("")
+    df.columns = df.columns.str.strip()
+    return df
 
 
-def edit_identitas(user_data):
-    """Mengubah NamaDisplay, Angkatan, dan Prodi."""
-    print("\n--- Edit Nama, Angkatan, Prodi ---")
-    print("(Tekan Enter langsung jika tidak ingin mengubah)")
-
-    nama_baru = input(f"Nama ({user_data.get('NamaDisplay', '')}): ").strip()
-    angkatan_baru = input(f"Angkatan ({user_data.get('Angkatan', '')}): ").strip()
-    prodi_baru = input(f"Prodi ({user_data.get('Prodi', '')}): ").strip()
-
-    if nama_baru:
-        user_data["NamaDisplay"] = nama_baru
-    if angkatan_baru:
-        user_data["Angkatan"] = angkatan_baru
-    if prodi_baru:
-        user_data["Prodi"] = prodi_baru
-
-    simpan_data_user(user_data)
-    print("\n[✓] Nama, Angkatan, dan Prodi berhasil diperbarui!")
+def _simpan_profil_csv(df_profil):
+    df_profil.to_csv(csvProfil, index=False, encoding="utf-8")
 
 
-def edit_biodata(user_data):
-    """Mengubah Biodata pengguna."""
-    print("\n--- Edit Biodata ---")
-    print(f"Biodata saat ini: {user_data.get('Biodata', '-')}")
-    biodata_baru = input("Masukkan biodata baru: ").strip()
+def tampilan_profil(user_id, data_row):
+    print(rf"""
+ _  __                     _   _ ___ ___ 
+| |/ /__ ___ __ ____ _ _ _| | | | _ \_ _|
+| ' </ _` \ V  V / _` | ' \ |_| |  _/| | 
+|_|\_\__,_|\_/\_/\__,_|_||_\___/|_| |___|
+        | _ \_ _ ___  / __|(_) | ___        
+        |  _/ '_/ _ \/ _|| | | / -_)       
+        |_| |_| \___/\__|_|_|_\___|       
+    """)
+    print(f"Profil Akun : {user_id}")
+    print("============================================")
 
-    if biodata_baru:
-        user_data["Biodata"] = biodata_baru
-        simpan_data_user(user_data)
-        print("\n[✓] Biodata berhasil diperbarui!")
+    if data_row is None:
+        print("Status      : Profil belum dilengkapi.")
+        print("Nama        : -")
+        print("Angkatan    : -")
+        print("Prodi       : -")
+        print("Biodata     : -")
+        print("Kontak      : -")
     else:
-        print("\n[!] Biodata tidak diubah.")
+        print(f"Nama        : {str(data_row.get('Nama', '')).strip()}")
+        print(f"Angkatan    : {str(data_row.get('Angkatan', '')).strip()}")
+        print(f"Prodi       : {str(data_row.get('Prodi', '')).strip()}")
+        print(f"Biodata     : {str(data_row.get('Biodata', '')).strip()}")
+        print(f"Kontak      : {str(data_row.get('Kontak', '')).strip()}")
+
+    print("============================================")
 
 
-def menu_profil(user_id):
-    """Menu utama profil pribadi."""
-    user_data = muat_data_user(user_id)
-
-    while True:
-        tampilkan_profil(user_data)
-        print("(1) Edit Nama, Angkatan, Prodi")
-        print("(2) Edit Biodata")
-        print("(3) Kembali ke menu awal")
-
-        pilihan = input("\nPilih opsi (1/2/3): ").strip()
-
-        if pilihan == "1":
-            edit_identitas(user_data)
-        elif pilihan == "2":
-            edit_biodata(user_data)
-        elif pilihan == "3":
-            print("\nKembali ke menu awal...")
-            break
-        else:
-            print("\n[!] Pilihan tidak valid. Silakan pilih 1, 2, atau 3.")
+def pilihan_profil():
+    print("""
+Pilihan Opsi
+(1) Perbarui / lengkapi profil pribadi
+(99) Kembali ke menu utama
+""")
 
 
-# Untuk mengetes langsung di terminal
+def minta_opsi_profil():
+    pilihan = ""
+
+    # Loop validasi terus berjalan hingga pengguna memasukkan "1" atau "99"
+    while pilihan not in ("1", "99"):
+        pilihan = input("Masukkan Pilihan Anda: ").strip()
+        if pilihan not in ("1", "99"):
+            print("Error: Opsi tidak tersedia! Silakan pilih 1 atau 99.")
+
+    return pilihan
+
+
+def perbarui_profil(user_id):
+    clear_screen()
+    print("=== Lengkapi / Perbarui Profil Pribadi ===")
+    print(f"User_ID : {user_id}\n")
+
+    nama = ""
+    # Loop memastikan Nama tidak kosong
+    while nama == "":
+        nama = input("Nama lengkap : ").strip()
+        if nama == "":
+            print("Error: Nama tidak boleh kosong.")
+
+    angkatan = ""
+    # Loop memastikan Angkatan tidak kosong
+    while angkatan == "":
+        angkatan = input("Angkatan     : ").strip()
+        if angkatan == "":
+            print("Error: Angkatan tidak boleh kosong.")
+
+    prodi = ""
+    # Loop memastikan Prodi tidak kosong
+    while prodi == "":
+        prodi = input("Prodi        : ").strip()
+        if prodi == "":
+            print("Error: Prodi tidak boleh kosong.")
+
+    biodata = input("Biodata      : ").strip()
+    kontak = ""
+    # Loop memastikan Kontak tidak kosong
+    while kontak == "":
+        kontak = input("Kontak       : ").strip()
+        if kontak == "":
+            print("Error: Kontak tidak boleh kosong.")
+
+    df_profil = _baca_profil_csv()
+    kolom_id = df_profil.columns[0]
+    mask = df_profil[kolom_id].astype(str).str.strip() == str(user_id).strip()
+
+    if mask.any():
+        idx = df_profil[mask].index[0]
+        df_profil.loc[idx, "Nama"] = nama
+        df_profil.loc[idx, "Angkatan"] = angkatan
+        df_profil.loc[idx, "Prodi"] = prodi
+        df_profil.loc[idx, "Biodata"] = biodata
+        df_profil.loc[idx, "Kontak"] = kontak
+        _simpan_profil_csv(df_profil)
+    else:
+        # Cek apakah akhir file sudah memiliki baris baru (\n) sebelum menambah baris baru
+        if os.path.exists(csvProfil) and os.path.getsize(csvProfil) > 0:
+            with open(csvProfil, mode="r", encoding="utf-8") as f_cek:
+                isi_file = f_cek.read()
+                if len(isi_file) > 0 and isi_file[-1] != "\n":
+                    with open(csvProfil, mode="a", encoding="utf-8") as f_enter:
+                        f_enter.write("\n")
+
+        baris_baru = pd.DataFrame([{
+            "User_ID": user_id,
+            "Nama": nama,
+            "Angkatan": angkatan,
+            "Prodi": prodi,
+            "Biodata": biodata,
+            "Kontak": kontak
+        }])
+        baris_baru.to_csv(csvProfil, mode="a", header=False, index=False, encoding="utf-8")
+
+    print("\nProfil berhasil disimpan!")
+    input("Tekan Enter untuk kembali ke halaman profil...")
+
+
+def fitur_profile():
+    global currentUser
+    currentUser = account.currentUser
+
+    if not currentUser:
+        print("Error: Belum ada akun yang login. Silakan login terlebih dahulu.")
+        input("Tekan Enter untuk kembali...")
+        return
+
+    opsi = ""
+
+    # Loop halaman profil berjalan terus hingga pengguna memilih 99 untuk kembali ke KawanUPI.py
+    while opsi != "99":
+        clear_screen()
+        df_profil = _baca_profil_csv()
+        kolom_id = df_profil.columns[0]
+        cocok = df_profil[df_profil[kolom_id].astype(str).str.strip() == str(currentUser).strip()]
+
+        data_row = cocok.iloc[0].to_dict() if not cocok.empty else None
+        tampilan_profil(currentUser, data_row)
+        pilihan_profil()
+        opsi = minta_opsi_profil()
+
+        if opsi == "1":
+            perbarui_profil(currentUser)
+
+
 if __name__ == "__main__":
-    menu_profil("@tresna")
+    fitur_profile()
