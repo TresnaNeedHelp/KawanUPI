@@ -138,7 +138,7 @@ def fitur_match():
     while status_opsi != 99:
         clear_screen()
 
-        # Ambil 1 baris acak sebagai dictionary tanpa .iloc
+        # Ambil 1 baris acak sebagai dictionary
         baris = kandidat_match.sample(n=1).to_dict(orient="records")[0]
         User_ID = baris[kolom_id].strip()
         Nama = baris[kolom_nama].strip()

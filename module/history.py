@@ -191,7 +191,7 @@ def fitur_history():
         df_Profile = pd.read_csv(csvProfile, dtype=str).fillna("")
         df_Profile.columns = df_Profile.columns.str.strip()
 
-        # Ambil nama kolom secara dinamis dari header CSV agar tidak memakai iloc
+        # Ambil nama kolom secara dinamis dari header CSV
         kolom_interaksi = list(df_PesanTerkirim.columns)
         kolom_penerima = kolom_interaksi[0]
         kolom_pengirim = kolom_interaksi[1]

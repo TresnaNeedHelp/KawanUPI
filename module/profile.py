@@ -292,7 +292,7 @@ Update Profil untuk Akun '{username}'
         if kontak == "":
             print("Kontak tidak boleh kosong!")
 
-    # Baca CSV profil, perbarui baris milik user aktif tanpa .iloc maupun .any(), lalu simpan kembali
+    # Baca CSV profil, perbarui baris milik user aktif
     df_profile = pd.read_csv(csvProfil, dtype=str).fillna("")
     df_profile.columns = df_profile.columns.str.strip()
 
