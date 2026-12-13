@@ -46,7 +46,8 @@ def main_menu(id_user):
             matching.fitur_match()
 
         elif pilihan == "2":
-            search.search()
+            search.currentUser = id_user
+            search.fitur_search()
 
         elif pilihan == "3":
             notification.currentAccount = id_user
