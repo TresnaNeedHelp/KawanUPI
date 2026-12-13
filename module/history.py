@@ -160,7 +160,7 @@ def LihatDetailProfil(daftar_penerima, df_Profile):
         if profile.cek_status_relasi(akun_aktif, id_tujuan):
             kontak_tampil = Kontak
         else:
-            kontak_tampil = "[Tersembunyi - Saling kirim pesan terlebih dahulu untuk membuka kontak]"
+            kontak_tampil = "[Tersembunyi - Saling kirim pesan untuk melihat kontak]"
 
         opsi_detail = 0
 

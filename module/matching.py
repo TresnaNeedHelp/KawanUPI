@@ -119,8 +119,17 @@ def fitur_match():
     df_Match = pd.read_csv(csvProfil, dtype=str).fillna("")
     df_Match.columns = df_Match.columns.str.strip()
 
+    # Ambil nama kolom secara dinamis dari header CSV agar tidak memakai iloc
+    kolom_profil = list(df_Match.columns)
+    kolom_id = kolom_profil[0]
+    kolom_nama = kolom_profil[1]
+    kolom_angkatan = kolom_profil[2]
+    kolom_prodi = kolom_profil[3]
+    kolom_biodata = kolom_profil[4]
+    kolom_kontak = kolom_profil[5]
+
     akun_aktif = account.currentUser.strip()
-    kandidat_match = df_Match[df_Match.iloc[:, 0].str.strip().str.lower() != akun_aktif.lower()]
+    kandidat_match = df_Match[df_Match[kolom_id].str.strip().str.lower() != akun_aktif.lower()]
 
     if kandidat_match.empty:
         kandidat_match = df_Match
@@ -128,19 +137,21 @@ def fitur_match():
     # Loop pencarian profil acak terus berjalan hingga pengguna memilih opsi 99 (kembali ke menu awal)
     while status_opsi != 99:
         clear_screen()
-        baris = kandidat_match.sample(n=1).iloc[0]
-        User_ID = str(baris.iloc[0]).strip()
-        Nama = str(baris.iloc[1]).strip()
-        Angkatan = str(baris.iloc[2]).strip()
-        Prodi = str(baris.iloc[3]).strip()
-        Biodata = str(baris.iloc[4]).strip()
-        Kontak = str(baris.iloc[5]).strip()
+
+        # Ambil 1 baris acak sebagai dictionary tanpa .iloc
+        baris = kandidat_match.sample(n=1).to_dict(orient="records")[0]
+        User_ID = baris[kolom_id].strip()
+        Nama = baris[kolom_nama].strip()
+        Angkatan = baris[kolom_angkatan].strip()
+        Prodi = baris[kolom_prodi].strip()
+        Biodata = baris[kolom_biodata].strip()
+        Kontak = baris[kolom_kontak].strip()
 
         # Cek status relasi dua arah dari module.profile
         if profile.cek_status_relasi(akun_aktif, User_ID):
             kontak_tampil = Kontak
         else:
-            kontak_tampil = "[Tersembunyi - Saling kirim pesan terlebih dahulu untuk membuka kontak]"
+            kontak_tampil = "[Tersembunyi - Saling kirim pesan untuk melihat kontak]"
 
         tampilan_PencarianAcak(Nama, Angkatan, Prodi, kontak_tampil, Biodata)
         Pilihan_PencarianAcak()

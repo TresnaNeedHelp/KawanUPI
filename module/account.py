@@ -51,18 +51,18 @@ def fitur_register():
         clear_screen()
         tampilan_register()
 
-        username = input("Username         : ").strip().lower()
-        password = input("Password         : ").strip()
-        confirmPassword = input("Confirm Password : ").strip()
+        username = input("Masukkan Nama Akun Anda     : ").strip().lower()
+        password = input("Masukkan Kata Sandi         : ").strip()
+        confirmPassword = input("Konfirmasi Kata Sandi : ").strip()
 
         if username == "" or password == "":
-            print("\nRequired to fill username and password!")
+            print("\nAnda harus mengisi username dan kata sandi!")
             input("Tekan Enter untuk input ulang...")
         elif username in data_account["username"].str.strip().str.lower().values:
-            print("\nUsername has been used!")
+            print("\nNama Akun Sudah Terpakai!")
             input("Tekan Enter untuk input ulang...")
         elif password != confirmPassword:
-            print("\nConfirm password does not match!")
+            print("\nKonfirmasi Kata Sandi Tidak Cocok!")
             input("Tekan Enter untuk input ulang...")
         else:
             register_berhasil = True
@@ -80,8 +80,8 @@ def fitur_register():
     new_account.to_csv(file_account, mode="a", header=False, index=False, encoding="utf-8")
 
     print(f"\nRegister successful! Username terdaftar sebagai '{username}'.")
-    print("Please Login...")
-    input("Tekan Enter untuk melanjutkan ke halaman Login...")
+    print("Mohon masukkan akun...")
+    input("Tekan Enter untuk melanjutkan ke halaman Masuk...")
 
     # Alihkan user langsung ke fitur login setelah register berhasil
     return fitur_login()

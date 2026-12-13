@@ -5,11 +5,10 @@ import module.profile as profile
 
 # keperluan akses csv
 # Mengambil lokasi folder utama proyek (satu tingkat di atas folder module)
-folderProyek = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # Lokasi file CSV di dalam folder data
-csvProfil = os.path.join(folderProyek, "data", "KawanUPI_Profile.csv")
-csvInteraksi = os.path.join(folderProyek, "data", "KawanUPI_Interaction.csv")
+csvProfil = "./data/KawanUPI_Profile.csv"
+csvInteraksi = "./data/KawanUPI_Interaction.csv"
 
 # menyimpan data profil
 dataProfil = []
@@ -266,8 +265,7 @@ def TampilkanHasil(hasilPencarian):
             potongan_hasil = hasilPencarian[indeks_awal:indeks_akhir]
 
             user_aktif = str(account.currentUser).strip()
-
-            print("\n===== HASIL PENCARIAN =====")
+            print("\n============ HASIL PENCARIAN ============")
             print("Jumlah hasil ditemukan :", total_hasil)
             print(f"Menampilkan profil     : {indeks_awal + 1} - {indeks_akhir} dari {total_hasil}")
 
@@ -288,7 +286,7 @@ def TampilkanHasil(hasilPencarian):
                 else:
                     kontak = "[Tersembunyi - Saling kirim pesan untuk melihat kontak]"
 
-                print(f"\n===== PROFIL {nomor} =====")
+                print(f"\n============ PROFIL {nomor} =============")
                 print(f"{'Nama':<10}: {nama}")
                 print(f"{'Angkatan':<10}: {angkatan}")
                 print(f"{'Prodi':<10}: {prodi}")

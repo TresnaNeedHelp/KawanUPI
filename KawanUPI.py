@@ -139,6 +139,7 @@ def main_menu(id_user):
 
             Akun saat ini: {id_user}
 
+Selamat Datang di KawanUPI!
 1. Match (For You)
 2. Find
 3. Notification
@@ -147,7 +148,7 @@ def main_menu(id_user):
 6. Setting
         """)
 
-        pilihan = input("\nSelect a menu : ").strip()
+        pilihan = input("\nPilih Opsi : ").strip()
 
         if pilihan == "1":
             matching.currentPengirim = id_user
@@ -193,11 +194,11 @@ def start_app():
         | |\  \ (_| |\ V  V / (_| | | | | |_| | |    _| |_ 
         \_| \_/\__,_| \_/\_/ \__,_|_| |_|\___/\_|    \___/ 
 
-                        FIND YOUR PARTNER                                          
+                            CARI KAWAN                                          
         """)
-        print("1. Login")
-        print("2. Register")
-        print("3. Exit")
+        print("(1) Masuk")
+        print("(2) Daftar")
+        print("(3) Keluar aplikasi")
 
         select = input("\nSelect a menu : ").strip()
 

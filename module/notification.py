@@ -225,7 +225,7 @@ def fitur_notification():
             [kolom_penerima, kolom_pengirim, kolom_pesan]
         ]
 
-        # Ubah hasil filter ke list of dict agar tidak memakai iloc
+        # Ubah hasil filter ke list
         semua_notif = hasil.to_dict(orient="records")
         total_data = len(semua_notif)
         total_halaman = max(1, (total_data + batas_per_halaman - 1) // batas_per_halaman)
