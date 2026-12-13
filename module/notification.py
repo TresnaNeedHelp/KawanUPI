@@ -2,15 +2,14 @@ import os
 import pandas as pd
 import module.account as account
 
-# keperluan akun
-currentUser = account.currentUser
-
 # keperluan akses csv
 csvInteraksi = "./data/KawanUPI_Interaction.csv"
+
 
 # buat bersihin layar
 def clear_screen():
     os.system('cls' if os.name == 'nt' else 'clear')
+
 
 # buat menangani input tidak sesuai saat tampilan notifikasi
 def CheckFailure_OpsiNotif():
@@ -57,7 +56,7 @@ def KirimPesan_Notif(daftar_pengirim):
                     f_enter.write("\n")
 
     # Menambahkan baris baru ke KawanUPI_Interaction.csv menggunakan pandas (kolom: Penerima, Pengirim, Pesan)
-    baris_baru = pd.DataFrame([[penerima_tujuan, currentUser, message]])
+    baris_baru = pd.DataFrame([[penerima_tujuan, account.currentUser, message]])
     baris_baru.to_csv(csvInteraksi, mode="a", header=False, index=False, encoding="utf-8")
 
     print(f"Pesan berhasil dikirim ke {penerima_tujuan}!")
@@ -76,7 +75,7 @@ def tampilan_notification():
 |_|\_\___/\__|_|_| |_\__\__,_|\__|_\___/_||_/__/
 
 
-Notifikasi Anda:
+Notifikasi Anda ({account.currentUser}):
 """)
 
 
@@ -95,9 +94,12 @@ def fitur_notification():
     while OpsiNotif != 99:
         clear_screen()
 
-        # Baca data interaksi terbaru dari CSV
+        # Baca data interaksi terbaru dari CSV dan bersihkan spasi pada header kolom
         df_interaksi = pd.read_csv(csvInteraksi, dtype=str)
-        hasil = df_interaksi[df_interaksi["Penerima"].str.strip() == currentUser][["Penerima", "Pengirim", "Pesan"]]
+        df_interaksi.columns = df_interaksi.columns.str.strip()
+
+        akun_aktif = account.currentUser.strip()
+        hasil = df_interaksi[df_interaksi["Penerima"].str.strip() == akun_aktif][["Penerima", "Pengirim", "Pesan"]]
 
         # 1. Bagian Header
         tampilan_notification()

@@ -29,7 +29,7 @@ def tampilan_masuk():
             | |   ___  __ _(_)_ _                    
             | |__/ _ \/ _` | | ' \                   
             |____\___/\__, |_|_||_|                  
-                    |___/                          
+                      |___/                          
 
                                           
     (Muncul status salah input jika terjadi input tidak valid)    

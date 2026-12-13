@@ -1,4 +1,5 @@
 import os
+import pandas as pd
 
 # Import semua fitur dari folder module
 import module.account as account
@@ -14,6 +15,111 @@ def clear_screen():
     os.system('cls' if os.name == 'nt' else 'clear')
 
 
+def cek_dan_lengkapi_profile(username):
+    csv_profile = "./data/KawanUPI_Profile.csv"
+    df_profile = pd.read_csv(csv_profile, dtype=str)
+    df_profile.columns = df_profile.columns.str.strip()
+
+    # Cek apakah user_ID (username) sudah terdaftar di kolom pertama KawanUPI_Profile.csv
+    sudah_ada = username.strip() in df_profile.iloc[:, 0].str.strip().values
+
+    if sudah_ada:
+        return
+
+    clear_screen()
+    print(rf"""
+        _  __                     _   _ ___ ___ 
+        | |/ /__ ___ __ ____ _ _ _| | | | _ \_ _|
+        | ' </ _` \ V  V / _` | ' \ |_| |  _/| | 
+        |_|\_\__,_|\_/\_/\__,_|_||_\___/|_| |___|
+   ___                 _     _          ___          __ _ _     
+  / __|___ _ __  _ __ | |___| |_ ___   | _ \_ _ ___ / _(_) |___ 
+ | (__/ _ \ '  \| '_ \| / -_)  _/ -_)  |  _/ '_/ _ \  _| | / -_)
+  \___\___/_|_|_| .__/|_\___|\__\___|  |_| |_| \___/_| |_|_\___|
+                |_|                                             
+
+Akun '{username}' belum memiliki data profil.
+Silakan lengkapi profil Anda terlebih dahulu sebelum masuk ke menu utama!
+====================================================================
+    """)
+
+    # 1. Input Nama Display (boleh pakai spasi, tidak boleh kosong)
+    nama_display = ""
+    # Loop validasi terus berjalan hingga user mengisi Nama Display
+    while nama_display == "":
+        nama_display = input("Nama Display (boleh pakai spasi, tekan enter jika sudah) : ").strip()
+        if nama_display == "":
+            print("Nama Display tidak boleh kosong!")
+
+    # 2. Input Angkatan (2 digit, misal 2026 -> 26)
+    angkatan = ""
+    angkatan_valid = False
+    # Loop validasi terus berjalan hingga user memasukkan 2 digit angka angkatan
+    while not angkatan_valid:
+        angkatan = input("Angkatan (2 digit, misal 2026 menjadi 26) : ").strip()
+        if angkatan.isdigit() and len(angkatan) == 2:
+            angkatan_valid = True
+        else:
+            print("Format salah! Masukkan 2 digit angka saja (contoh: 26 untuk 2026).")
+
+    # 3. Pilih Prodi berdasarkan angka 1 - 5
+    daftar_prodi = {
+        "1": "Rekayasa Perangkat Lunak",
+        "2": "Pendidikan Multimedia",
+        "3": "Pendidikan Guru Sekolah Dasar",
+        "4": "Pendidikan Guru Pendidikan Anak Usia Dini",
+        "5": "Teknik Komputer"
+    }
+
+    print("\nPilih Program Studi:")
+    print("(1) Rekayasa Perangkat Lunak")
+    print("(2) Pendidikan Multimedia")
+    print("(3) Pendidikan Guru Sekolah Dasar")
+    print("(4) Pendidikan Guru Pendidikan Anak Usia Dini")
+    print("(5) Teknik Komputer")
+
+    pilihan_prodi = ""
+    # Loop validasi terus berjalan hingga user mengetik angka 1 sampai 5
+    while pilihan_prodi not in daftar_prodi:
+        pilihan_prodi = input("Masukkan angka Prodi (1-5) : ").strip()
+        if pilihan_prodi not in daftar_prodi:
+            print("Pilihan tidak tersedia! Ketik angka 1, 2, 3, 4, atau 5.")
+
+    prodi = daftar_prodi[pilihan_prodi]
+
+    # 4. Input Biodata (diakhiri dengan Enter)
+    biodata = ""
+    # Loop validasi terus berjalan hingga user mengisi biodata singkat
+    while biodata == "":
+        biodata = input("\nBiodata singkat (akhiri dengan Enter) : ").strip()
+        if biodata == "":
+            print("Biodata tidak boleh kosong!")
+
+    # 5. Input Kontak
+    kontak = ""
+    # Loop validasi terus berjalan hingga user mengisi informasi kontak
+    while kontak == "":
+        kontak = input("Kontak (misal IG: @username / WA: 08xxx) : ").strip()
+        if kontak == "":
+            print("Kontak tidak boleh kosong!")
+
+    # Cek apakah akhir file CSV sudah memiliki baris baru (\n) tanpa .seek()
+    if os.path.exists(csv_profile) and os.path.getsize(csv_profile) > 0:
+        with open(csv_profile, mode="r", encoding="utf-8") as f_cek:
+            isi_file = f_cek.read()
+            if len(isi_file) > 0 and isi_file[-1] != "\n":
+                with open(csv_profile, mode="a", encoding="utf-8") as f_enter:
+                    f_enter.write("\n")
+
+    # Simpan 1 baris profil baru ke KawanUPI_Profile.csv
+    # Urutan kolom: User_ID, Nama, Angkatan, Prodi, Biodata, Kontak
+    baris_profil = pd.DataFrame([[username, nama_display, angkatan, prodi, biodata, kontak]])
+    baris_profil.to_csv(csv_profile, mode="a", header=False, index=False, encoding="utf-8")
+
+    print("\nProfil berhasil disimpan! Selamat datang di KawanUPI.")
+    input("Tekan Enter untuk masuk ke menu utama...")
+
+
 def main_menu(id_user):
     pilihan = ""
 
@@ -21,23 +127,28 @@ def main_menu(id_user):
     while pilihan != "99":
         clear_screen()
         print(rf"""
-            ___  ___  ___  _____ _   _  ___  ___ _____ _   _ _   _ 
-            |  \/  | / _ \|_   _| \ | | |  \/  ||  ___| \ | | | | |
-            | .  . |/ /_\ \ | | |  \| | | .  . || |__ |  \| | | | |
-            | |\/| ||  _  | | | | . ` | | |\/| ||  __|| . ` | | | |
-            | |  | || | | |_| |_| |\  | | |  | || |___| |\  | |_| |
-            \_|  |_/\_| |_/\___/\_| \_/ \_|  |_/\____/\_| \_/\___/ 
+     _  __                     _   _ ___ ___ 
+    | |/ /__ ___ __ ____ _ _ _| | | | _ \_ _|
+    | ' </ _` \ V  V / _` | ' \ |_| |  _/| | 
+    |_|\_\__,_|\_/\_/\__,_|_||_\___/|_| |___|
+     __  __      _      __  __               
+    |  \/  |__ _(_)_ _ |  \/  |___ _ _ _  _  
+    | |\/| / _` | | ' \| |\/| / -_) ' \ || | 
+    |_|  |_\__,_|_|_||_|_|  |_\___|_||_\_,_| 
+                                            
 
-            Akun Aktif: {id_user}
+            Akun saat inii: {id_user}
+
+1. Match (For You)
+2. Find
+3. Notification
+4. History
+5. My Profile
+6. Setting
+99. Log Out
         """)
 
-        print("1. Match (For You)")
-        print("2. Find")
-        print("3. Notification")
-        print("4. History")
-        print("5. My Profile")
-        print("6. Setting")
-        print("99. Log Out")
+
 
         pilihan = input("\nSelect a menu : ").strip()
 
@@ -46,7 +157,8 @@ def main_menu(id_user):
             matching.fitur_match()
 
         elif pilihan == "2":
-            search.search()
+            search.currentUser = id_user
+            search.fitur_search()
 
         elif pilihan == "3":
             notification.currentAccount = id_user
@@ -61,9 +173,12 @@ def main_menu(id_user):
 
         elif pilihan == "6":
             setting.currentUser = id_user
-            setting.fitur_setting()
+            status_setting = setting.fitur_setting()
+            if status_setting == "logout":
+                pilihan = "99"
 
         elif pilihan == "99":
+            account.currentUser = ""
             print("Berhasil log out...")
 
         else:
@@ -96,11 +211,13 @@ def start_app():
         if select == "1":
             id_user = account.fitur_login()
             if id_user is not None:
+                cek_dan_lengkapi_profile(id_user)
                 main_menu(id_user)
 
         elif select == "2":
             id_user = account.fitur_register()
             if id_user is not None:
+                cek_dan_lengkapi_profile(id_user)
                 main_menu(id_user)
 
         elif select == "3":

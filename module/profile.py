@@ -2,180 +2,204 @@ import os
 import pandas as pd
 import module.account as account
 
+# Keperluan akses csv
 csvProfil = "./data/KawanUPI_Profile.csv"
-currentUser = account.currentUser
 
 
 def clear_screen():
     os.system('cls' if os.name == 'nt' else 'clear')
 
 
-def _baca_profil_csv():
-    # Pastikan file dan direktori tersedia
-    folder_data = os.path.dirname(csvProfil)
-    if folder_data and not os.path.exists(folder_data):
-        os.makedirs(folder_data)
-
-    kolom_standar = ["User_ID", "Nama", "Angkatan", "Prodi", "Biodata", "Kontak"]
-
-    if not os.path.exists(csvProfil) or os.path.getsize(csvProfil) == 0:
-        df_kosong = pd.DataFrame(columns=kolom_standar)
-        df_kosong.to_csv(csvProfil, index=False, encoding="utf-8")
-        return df_kosong
-
-    df = pd.read_csv(csvProfil, dtype=str).fillna("")
-    df.columns = df.columns.str.strip()
-    return df
-
-
-def _simpan_profil_csv(df_profil):
-    df_profil.to_csv(csvProfil, index=False, encoding="utf-8")
-
-
-def tampilan_profil(user_id, data_row):
+def tampilan_profile(username, nama, angkatan, prodi, kontak, biodata):
     print(rf"""
  _  __                     _   _ ___ ___ 
 | |/ /__ ___ __ ____ _ _ _| | | | _ \_ _|
 | ' </ _` \ V  V / _` | ' \ |_| |  _/| | 
 |_|\_\__,_|\_/\_/\__,_|_||_\___/|_| |___|
-        | _ \_ _ ___  / __|(_) | ___        
-        |  _/ '_/ _ \/ _|| | | / -_)       
-        |_| |_| \___/\__|_|_|_\___|       
+     __  __        ___          __ _ _     
+    |  \/  |_  _  | _ \_ _ ___ / _(_) |___ 
+    | |\/| | || | |  _/ '_/ _ \  _| | / -_)
+    |_|  |_|\_, | |_| |_| \___/_| |_|_\___|
+            |__/                           
+
+Profil Saya (@{username})
+============================================
+Nama     : {nama}
+Angkatan : {angkatan}
+Prodi    : {prodi}
+Kontak   : {kontak}
+
+Biodata:
+{biodata}
+============================================
     """)
-    print(f"Profil Akun : {user_id}")
-    print("============================================")
-
-    if data_row is None:
-        print("Status      : Profil belum dilengkapi.")
-        print("Nama        : -")
-        print("Angkatan    : -")
-        print("Prodi       : -")
-        print("Biodata     : -")
-        print("Kontak      : -")
-    else:
-        print(f"Nama        : {str(data_row.get('Nama', '')).strip()}")
-        print(f"Angkatan    : {str(data_row.get('Angkatan', '')).strip()}")
-        print(f"Prodi       : {str(data_row.get('Prodi', '')).strip()}")
-        print(f"Biodata     : {str(data_row.get('Biodata', '')).strip()}")
-        print(f"Kontak      : {str(data_row.get('Kontak', '')).strip()}")
-
-    print("============================================")
 
 
-def pilihan_profil():
-    print("""
-Pilihan Opsi
-(1) Perbarui / lengkapi profil pribadi
-(99) Kembali ke menu utama
+def pilihan_profile():
+    print("""Pilihan Opsi
+(1) Update profile
+(99) Kembali ke main menu
 """)
 
 
-def minta_opsi_profil():
-    pilihan = ""
+def CheckFailure_OpsiProfile():
+    input_valid = False
+    pilihan = 0
 
-    # Loop validasi terus berjalan hingga pengguna memasukkan "1" atau "99"
-    while pilihan not in ("1", "99"):
-        pilihan = input("Masukkan Pilihan Anda: ").strip()
-        if pilihan not in ("1", "99"):
-            print("Error: Opsi tidak tersedia! Silakan pilih 1 atau 99.")
+    # Loop validasi terus berjalan hingga user memasukkan angka 1 atau 99
+    while not input_valid:
+        raw_input = input("Masukkan Pilihan Anda: ").strip()
+
+        if raw_input.isdigit():
+            pilihan = int(raw_input)
+            if pilihan in (1, 99):
+                input_valid = True
+            else:
+                print("Error: Opsi tidak tersedia! Silakan pilih 1 atau 99.")
+        else:
+            print("Error: Input tidak valid! Harap masukkan angka (1 atau 99).")
 
     return pilihan
 
 
-def perbarui_profil(user_id):
+def update_profile(username):
     clear_screen()
-    print("=== Lengkapi / Perbarui Profil Pribadi ===")
-    print(f"User_ID : {user_id}\n")
+    print(rf"""
+ _  __                     _   _ ___ ___ 
+| |/ /__ ___ __ ____ _ _ _| | | | _ \_ _|
+| ' </ _` \ V  V / _` | ' \ |_| |  _/| | 
+|_|\_\__,_|\_/\_/\__,_|_||_\___/|_| |___|
+  _   _          _      _         ___          __ _ _     
+ | | | |_ __  __| |__ _| |_ ___  | _ \_ _ ___ / _(_) |___ 
+ | |_| | '_ \/ _` / _` |  _/ -_) |  _/ '_/ _ \  _| | / -_)
+  \___/| .__/\__,_\__,_|\__\___| |_| |_| \___/_| |_|_\___|
+       |_|                                                
 
-    nama = ""
-    # Loop memastikan Nama tidak kosong
-    while nama == "":
-        nama = input("Nama lengkap : ").strip()
-        if nama == "":
-            print("Error: Nama tidak boleh kosong.")
+Update Profil untuk Akun '{username}'
+====================================================================
+    """)
 
+    # 1. Input Nama Display (boleh pakai spasi, tidak boleh kosong)
+    nama_display = ""
+    # Loop validasi terus berjalan hingga user mengisi Nama Display
+    while nama_display == "":
+        nama_display = input("Nama Display (boleh pakai spasi, tekan enter jika sudah) : ").strip()
+        if nama_display == "":
+            print("Nama Display tidak boleh kosong!")
+
+    # 2. Input Angkatan (2 digit, misal 2026 -> 26)
     angkatan = ""
-    # Loop memastikan Angkatan tidak kosong
-    while angkatan == "":
-        angkatan = input("Angkatan     : ").strip()
-        if angkatan == "":
-            print("Error: Angkatan tidak boleh kosong.")
+    angkatan_valid = False
+    # Loop validasi terus berjalan hingga user memasukkan 2 digit angka angkatan
+    while not angkatan_valid:
+        angkatan = input("Angkatan (2 digit, misal 2026 menjadi 26) : ").strip()
+        if angkatan.isdigit() and len(angkatan) == 2:
+            angkatan_valid = True
+        else:
+            print("Format salah! Masukkan 2 digit angka saja (contoh: 26 untuk 2026).")
 
-    prodi = ""
-    # Loop memastikan Prodi tidak kosong
-    while prodi == "":
-        prodi = input("Prodi        : ").strip()
-        if prodi == "":
-            print("Error: Prodi tidak boleh kosong.")
+    # 3. Pilih Prodi berdasarkan angka 1 - 5
+    daftar_prodi = {
+        "1": "Rekayasa Perangkat Lunak",
+        "2": "Pendidikan Multimedia",
+        "3": "Pendidikan Guru Sekolah Dasar",
+        "4": "Pendidikan Guru Pendidikan Anak Usia Dini",
+        "5": "Teknik Komputer"
+    }
 
-    biodata = input("Biodata      : ").strip()
+    print("\nPilih Program Studi:")
+    print("(1) Rekayasa Perangkat Lunak")
+    print("(2) Pendidikan Multimedia")
+    print("(3) Pendidikan Guru Sekolah Dasar")
+    print("(4) Pendidikan Guru Pendidikan Anak Usia Dini")
+    print("(5) Teknik Komputer")
+
+    pilihan_prodi = ""
+    # Loop validasi terus berjalan hingga user mengetik angka 1 sampai 5
+    while pilihan_prodi not in daftar_prodi:
+        pilihan_prodi = input("Masukkan angka Prodi (1-5) : ").strip()
+        if pilihan_prodi not in daftar_prodi:
+            print("Pilihan tidak tersedia! Ketik angka 1, 2, 3, 4, atau 5.")
+
+    prodi = daftar_prodi[pilihan_prodi]
+
+    # 4. Input Biodata (diakhiri dengan Enter)
+    biodata = ""
+    # Loop validasi terus berjalan hingga user mengisi biodata singkat
+    while biodata == "":
+        biodata = input("\nBiodata singkat (akhiri dengan Enter) : ").strip()
+        if biodata == "":
+            print("Biodata tidak boleh kosong!")
+
+    # 5. Input Kontak
     kontak = ""
-    # Loop memastikan Kontak tidak kosong
+    # Loop validasi terus berjalan hingga user mengisi informasi kontak
     while kontak == "":
-        kontak = input("Kontak       : ").strip()
+        kontak = input("Kontak (misal IG: @username / WA: 08xxx) : ").strip()
         if kontak == "":
-            print("Error: Kontak tidak boleh kosong.")
+            print("Kontak tidak boleh kosong!")
 
-    df_profil = _baca_profil_csv()
-    kolom_id = df_profil.columns[0]
-    mask = df_profil[kolom_id].astype(str).str.strip() == str(user_id).strip()
+    # Baca CSV profil, perbarui baris milik user aktif, lalu simpan kembali dengan pandas
+    df_profile = pd.read_csv(csvProfil, dtype=str)
+    df_profile.columns = df_profile.columns.str.strip()
 
-    if mask.any():
-        idx = df_profil[mask].index[0]
-        df_profil.loc[idx, "Nama"] = nama
-        df_profil.loc[idx, "Angkatan"] = angkatan
-        df_profil.loc[idx, "Prodi"] = prodi
-        df_profil.loc[idx, "Biodata"] = biodata
-        df_profil.loc[idx, "Kontak"] = kontak
-        _simpan_profil_csv(df_profil)
+    mask_user = df_profile.iloc[:, 0].str.strip() == username.strip()
+
+    if mask_user.any():
+        idx = df_profile[mask_user].index[0]
+        df_profile.iloc[idx, 1] = nama_display
+        df_profile.iloc[idx, 2] = angkatan
+        df_profile.iloc[idx, 3] = prodi
+        df_profile.iloc[idx, 4] = biodata
+        df_profile.iloc[idx, 5] = kontak
     else:
-        # Cek apakah akhir file sudah memiliki baris baru (\n) sebelum menambah baris baru
-        if os.path.exists(csvProfil) and os.path.getsize(csvProfil) > 0:
-            with open(csvProfil, mode="r", encoding="utf-8") as f_cek:
-                isi_file = f_cek.read()
-                if len(isi_file) > 0 and isi_file[-1] != "\n":
-                    with open(csvProfil, mode="a", encoding="utf-8") as f_enter:
-                        f_enter.write("\n")
+        kolom_csv = list(df_profile.columns)
+        baris_baru = pd.DataFrame(
+            [[username, nama_display, angkatan, prodi, biodata, kontak]],
+            columns=kolom_csv
+        )
+        df_profile = pd.concat([df_profile, baris_baru], ignore_index=True)
 
-        baris_baru = pd.DataFrame([{
-            "User_ID": user_id,
-            "Nama": nama,
-            "Angkatan": angkatan,
-            "Prodi": prodi,
-            "Biodata": biodata,
-            "Kontak": kontak
-        }])
-        baris_baru.to_csv(csvProfil, mode="a", header=False, index=False, encoding="utf-8")
+    df_profile.to_csv(csvProfil, index=False, encoding="utf-8")
 
-    print("\nProfil berhasil disimpan!")
-    input("Tekan Enter untuk kembali ke halaman profil...")
+    print("\nProfil berhasil diperbarui!")
+    input("Tekan Enter untuk kembali melihat profil...")
 
 
 def fitur_profile():
-    global currentUser
-    currentUser = account.currentUser
+    opsi_profile = 0
 
-    if not currentUser:
-        print("Error: Belum ada akun yang login. Silakan login terlebih dahulu.")
-        input("Tekan Enter untuk kembali...")
-        return
-
-    opsi = ""
-
-    # Loop halaman profil berjalan terus hingga pengguna memilih 99 untuk kembali ke KawanUPI.py
-    while opsi != "99":
+    # Loop utama menu profile terus berjalan hingga user memilih 99 (kembali ke main menu)
+    while opsi_profile != 99:
         clear_screen()
-        df_profil = _baca_profil_csv()
-        kolom_id = df_profil.columns[0]
-        cocok = df_profil[df_profil[kolom_id].astype(str).str.strip() == str(currentUser).strip()]
 
-        data_row = cocok.iloc[0].to_dict() if not cocok.empty else None
-        tampilan_profil(currentUser, data_row)
-        pilihan_profil()
-        opsi = minta_opsi_profil()
+        akun_aktif = account.currentUser.strip()
+        df_profile = pd.read_csv(csvProfil, dtype=str)
+        df_profile.columns = df_profile.columns.str.strip()
 
-        if opsi == "1":
-            perbarui_profil(currentUser)
+        data_user = df_profile[df_profile.iloc[:, 0].str.strip() == akun_aktif]
+
+        if data_user.empty:
+            print(f"Data profil untuk '{akun_aktif}' belum ditemukan.")
+            nama = "-"
+            angkatan = "-"
+            prodi = "-"
+            biodata = "-"
+            kontak = "-"
+        else:
+            row = data_user.iloc[0]
+            nama = str(row.iloc[1]).strip()
+            angkatan = str(row.iloc[2]).strip()
+            prodi = str(row.iloc[3]).strip()
+            biodata = str(row.iloc[4]).strip()
+            kontak = str(row.iloc[5]).strip()
+
+        tampilan_profile(akun_aktif, nama, angkatan, prodi, kontak, biodata)
+        pilihan_profile()
+        opsi_profile = CheckFailure_OpsiProfile()
+
+        if opsi_profile == 1:
+            update_profile(akun_aktif)
 
 
 if __name__ == "__main__":
