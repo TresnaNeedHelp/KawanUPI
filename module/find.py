@@ -3,26 +3,30 @@ import pandas as pd
 import module.account as account
 import module.profile as profile
 
-# keperluan akses csv
+# --- KONFIGURASI PATH & VARIABEL GLOBAL ---
 # Mengambil lokasi folder utama proyek (satu tingkat di atas folder module)
 folderProyek = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-# Lokasi file CSV di dalam folder data
+# Menentukan path lengkap menuju file CSV di dalam folder data
 csvProfil = os.path.join(folderProyek, "data", "KawanUPI_Profile.csv")
 csvInteraksi = os.path.join(folderProyek, "data", "KawanUPI_Interaction.csv")
 
-# menyimpan data profil
+# List global untuk menampung seluruh data profil yang dimuat dari CSV
 dataProfil = []
 
+# Variabel global untuk melacak status menu dan menampung hasil pencarian
 OpsiMenu = 0
 hasilPencarian = []
 
 
+# --- FUNGSI TAMPILAN & UTILITAS ---
 def clear_screen():
+    # Membersihkan layar terminal sesuai sistem operasi (Windows menggunakan 'cls', Linux/Mac menggunakan 'clear')
     os.system('cls' if os.name == 'nt' else 'clear')
 
 
 def tampilan_Find():
+    # Menampilkan header ASCII art untuk fitur Find
     print(rf"""
  _  __                     _   _ ___ ___ 
 | |/ /__ ___ __ ____ _ _ _| | | | _ \_ _|
@@ -38,6 +42,7 @@ def tampilan_Find():
 
 
 def Pilihan_Find():
+    # Menampilkan daftar opsi utama pada menu pencarian
     print("""
 Pilihan Opsi
 (1) Pencarian berdasarkan kategori
@@ -46,6 +51,7 @@ Pilihan Opsi
     """)
 
 
+# --- FUNGSI VALIDASI INPUT ---
 def CheckFailure_OpsiFind():
     pilihan = ""
 
@@ -56,10 +62,31 @@ def CheckFailure_OpsiFind():
         if pilihan not in ("1", "2", "99"):
             print("Error: Input tidak valid! Pilih 1, 2, atau 99.")
 
+    # Mengembalikan pilihan yang sudah divalidasi dalam bentuk integer
     return int(pilihan)
 
 
+def CheckFailure_PilihanProfil(nomor_awal, nomor_akhir):
+    pilihan = ""
+
+    # Loop validasi terus berjalan hingga user memilih nomor urut profil yang tampil di halaman saat ini
+    while not pilihan.isdigit() or int(pilihan) < nomor_awal or int(pilihan) > nomor_akhir:
+        pilihan = input(
+            f"Pilih nomor profil tujuan ({nomor_awal} - {nomor_akhir}): "
+        ).strip()
+
+        if not pilihan.isdigit():
+            print("Error: Masukkan nomor berupa angka.")
+        elif int(pilihan) < nomor_awal or int(pilihan) > nomor_akhir:
+            print(f"Error: Pilih nomor {nomor_awal} sampai {nomor_akhir}.")
+
+    # Mengembalikan indeks list (dikurangi 1 karena nomor tampilan dimulai dari 1)
+    return int(pilihan) - 1
+
+
+# --- FUNGSI LOGIKA PENCARIAN ---
 def PencarianKategori():
+    # Menampilkan sub-menu pilihan kategori pencarian
     print("""
 Pilihan Kategori
 (1) Angkatan
@@ -75,11 +102,13 @@ Pilihan Kategori
         if kategori not in ("1", "2"):
             print("Error: Kategori tidak valid! Pilih 1 atau 2.")
 
+    # Pengaturan filter jika user memilih kategori Angkatan
     if kategori == "1":
         kolom = "Angkatan"
         print("Format penulisan : 2026 --> 26")
         kata_kunci = input("Masukkan nilai Angkatan yang dicari : ").strip()
 
+    # Pengaturan filter jika user memilih kategori Program Studi (Prodi)
     elif kategori == "2":
         kolom = "Prodi"
         daftar_prodi = [
@@ -110,8 +139,10 @@ Prodi Tersedia:
             elif not (1 <= int(pilihan_prodi) <= len(daftar_prodi)):
                 print(f"Error: Pilihan harus antara 1 sampai {len(daftar_prodi)}!")
 
+        # Mengambil nama prodi berdasarkan nomor pilihan user
         kata_kunci = daftar_prodi[int(pilihan_prodi) - 1]
 
+    # Menyaring baris dataProfil yang nilai kolomnya sama persis dengan kata_kunci (case-insensitive)
     hasil = [
         baris for baris in dataProfil
         if baris.get(kolom, "").strip().lower() == kata_kunci.lower()
@@ -121,73 +152,73 @@ Prodi Tersedia:
 
 
 def PencarianString():
+    # Meminta input kata kunci bebas dan mengubahnya ke huruf kecil untuk pencarian case-insensitive
     kata_kunci = input("Masukkan kata yang ingin dicari : ").strip().lower()
 
+    # Mencegah pencarian jika input kosong
     if not kata_kunci:
         print("Kata pencarian tidak boleh kosong!")
         return []
 
     user_aktif = str(account.currentUser).strip()
-
     hasil = []
+
     # Loop memeriksa kecocokan string tanpa membocorkan kolom user_id maupun kontak yang belum berelasi
     for baris in dataProfil:
         id_profil = baris.get("User_ID", "").strip()
+        
+        # Mengecek apakah user aktif sudah berelasi dengan profil ini atau merupakan profil miliknya sendiri
         sudah_relasi = profile.cek_status_relasi(user_aktif, id_profil) or (
             id_profil.lower() == user_aktif.lower()
         )
 
         cocok = False
+        # Memeriksa setiap kolom dan nilainya pada satu baris profil
         for kolom, nilai in baris.items():
             nama_kolom = kolom.strip().lower()
+            
+            # Lewati kolom kosong dan kolom user_id demi privasi ID
             if not nilai or nama_kolom == "user_id":
                 continue
+                
+            # Lewati kolom kontak jika kedua pengguna belum saling berelasi
             if nama_kolom == "kontak" and not sudah_relasi:
                 continue
+                
+            # Tandai cocok jika kata kunci ditemukan sebagai substring di dalam nilai kolom
             if kata_kunci in nilai.lower():
                 cocok = True
 
+        # Tambahkan profil ke daftar hasil jika ditemukan minimal satu kecocokan
         if cocok:
             hasil.append(baris)
 
     return hasil
 
 
-def CheckFailure_PilihanProfil(nomor_awal, nomor_akhir):
-    pilihan = ""
-
-    # Loop validasi terus berjalan hingga user memilih nomor urut profil yang tampil di halaman saat ini
-    while not pilihan.isdigit() or int(pilihan) < nomor_awal or int(pilihan) > nomor_akhir:
-        pilihan = input(
-            f"Pilih nomor profil tujuan ({nomor_awal} - {nomor_akhir}): "
-        ).strip()
-
-        if not pilihan.isdigit():
-            print("Error: Masukkan nomor berupa angka.")
-        elif int(pilihan) < nomor_awal or int(pilihan) > nomor_akhir:
-            print(f"Error: Pilih nomor {nomor_awal} sampai {nomor_akhir}.")
-
-    return int(pilihan) - 1
-
-
+# --- FUNGSI INTERAKSI & PENGIRIMAN PESAN ---
 def KirimPesan(profil_tujuan):
+    # Mengambil identitas penerima dan pengirim saat ini
     penerima = profil_tujuan.get("User_ID", "").strip()
     nama_penerima = (profil_tujuan.get("Nama") or profil_tujuan.get("NamaDisplay") or penerima).strip()
     pengirim_aktif = account.currentUser
 
+    # Validasi ketersediaan User_ID penerima
     if not penerima:
         print("User_ID penerima tidak tersedia. Pesan tidak dapat dikirim.")
         input("Tekan Enter untuk melanjutkan...")
         return
 
+    # Meminta isi pesan dari pengguna
     message = input(f"Masukkan pesan untuk {nama_penerima}:\n").strip()
 
+    # Validasi agar pesan kosong tidak terkirim
     if not message:
         print("Pesan tidak boleh kosong!")
         input("Tekan Enter untuk melanjutkan...")
         return
 
-    # Cek apakah akhir file sudah memiliki baris baru (\n) tanpa menggunakan .seek()
+    # Cek apakah akhir file sudah memiliki baris baru (\n) agar baris baru CSV tidak menempel di baris terakhir
     if os.path.exists(csvInteraksi) and os.path.getsize(csvInteraksi) > 0:
         with open(csvInteraksi, mode="r", encoding="utf-8") as f_cek:
             isi_file = f_cek.read()
@@ -195,15 +226,16 @@ def KirimPesan(profil_tujuan):
                 with open(csvInteraksi, mode="a", encoding="utf-8") as f_enter:
                     f_enter.write("\n")
 
-    # Membuat DataFrame berisi pesan tanpa kode pesan
+    # Membuat DataFrame 1 baris berisi data pesan yang akan disimpan
     baris_baru = pd.DataFrame(
         [[penerima, pengirim_aktif, message]],
         columns=["Penerima", "Pengirim", "Pesan"]
     )
 
-    # Menambahkan pesan ke file interaksi
+    # Menentukan apakah header perlu ditulis (hanya jika file baru dibuat atau masih kosong)
     perlu_header = not os.path.exists(csvInteraksi) or os.path.getsize(csvInteraksi) == 0
 
+    # Menyimpan (append) pesan baru ke file CSV interaksi
     baris_baru.to_csv(
         csvInteraksi,
         mode="a",
@@ -217,15 +249,18 @@ def KirimPesan(profil_tujuan):
 
 
 def Pilihan_Interaksi(hasil, nomor_awal, nomor_akhir, ada_halaman_sebelumnya, ada_halaman_berikutnya):
+    # Menampilkan opsi aksi yang tersedia pada halaman hasil pencarian
     print("\nPilihan Opsi")
     print("(1) Interaksi & kirim pesan")
 
     opsi_valid = ["1"]
 
+    # Opsi navigasi halaman berikutnya hanya muncul jika masih ada data di halaman selanjutnya
     if ada_halaman_berikutnya:
         print("(2) Lanjut (halaman berikutnya)")
         opsi_valid.append("2")
 
+    # Opsi navigasi halaman sebelumnya hanya muncul jika bukan berada di halaman pertama
     if ada_halaman_sebelumnya:
         print("(3) Kembali (halaman sebelumnya)")
         opsi_valid.append("3")
@@ -243,6 +278,7 @@ def Pilihan_Interaksi(hasil, nomor_awal, nomor_akhir, ada_halaman_sebelumnya, ad
         if pilihan not in opsi_valid:
             print(f"Error: Input tidak valid! Pilih {daftar_opsi_teks}.")
 
+    # Jika user memilih kirim pesan, minta nomor profil tujuan dan jalankan fungsi KirimPesan
     if pilihan == "1":
         indeks_tujuan = CheckFailure_PilihanProfil(nomor_awal, nomor_akhir)
         KirimPesan(hasil[indeks_tujuan])
@@ -250,6 +286,7 @@ def Pilihan_Interaksi(hasil, nomor_awal, nomor_akhir, ada_halaman_sebelumnya, ad
     return pilihan
 
 
+# --- FUNGSI PENAMPILAN HASIL (PAGINATION) ---
 def TampilkanHasil(hasilPencarian):
     if hasilPencarian:
         total_hasil = len(hasilPencarian)
@@ -262,6 +299,7 @@ def TampilkanHasil(hasilPencarian):
             clear_screen()
             tampilan_Find()
 
+            # Menentukan batas akhir indeks potongan data untuk halaman saat ini
             indeks_akhir = min(indeks_awal + batas_per_halaman, total_hasil)
             potongan_hasil = hasilPencarian[indeks_awal:indeks_akhir]
 
@@ -279,6 +317,7 @@ def TampilkanHasil(hasilPencarian):
                 prodi = baris.get("Prodi", "-").strip()
                 biodata = baris.get("Biodata", "-").strip()
 
+                # Mengecek hak akses untuk melihat informasi kontak
                 sudah_relasi = profile.cek_status_relasi(user_aktif, id_profil) or (
                     id_profil.lower() == user_aktif.lower()
                 )
@@ -288,6 +327,7 @@ def TampilkanHasil(hasilPencarian):
                 else:
                     kontak = "[Tersembunyi - Saling kirim pesan untuk melihat kontak]"
 
+                # Mencetak detail informasi profil yang diformat rapi
                 print(f"\n===== PROFIL {nomor} =====")
                 print(f"{'Nama':<10}: {nama}")
                 print(f"{'Angkatan':<10}: {angkatan}")
@@ -296,8 +336,11 @@ def TampilkanHasil(hasilPencarian):
                 print()
                 print(f"{'Biodata':<10}: {biodata}")
 
+            # Menentukan ketersediaan tombol navigasi halaman
             ada_halaman_sebelumnya = indeks_awal > 0
             ada_halaman_berikutnya = indeks_akhir < total_hasil
+            
+            # Meminta aksi user di halaman saat ini
             aksi = Pilihan_Interaksi(
                 hasilPencarian,
                 indeks_awal + 1,
@@ -306,6 +349,7 @@ def TampilkanHasil(hasilPencarian):
                 ada_halaman_berikutnya
             )
 
+            # Mengatur perpindahan halaman atau keluar dari tampilan hasil
             if aksi == "2" and ada_halaman_berikutnya:
                 indeks_awal += batas_per_halaman
             elif aksi == "3" and ada_halaman_sebelumnya:
@@ -314,55 +358,64 @@ def TampilkanHasil(hasilPencarian):
                 selesai_lihat = True
 
     else:
+        # Tampilan jika tidak ada data yang cocok dengan kriteria pencarian
         clear_screen()
         tampilan_Find()
         print("\nData tidak ditemukan!")
         input("Tekan Enter untuk melanjutkan...")
 
 
+# --- PENGONTROL MENU & ENTRY POINT ---
 def OpsiFind():
     global OpsiMenu, hasilPencarian
 
+    # Mengambil pilihan menu yang valid dari user
     pilihan = CheckFailure_OpsiFind()
 
     if pilihan == 1:
+        # Menjalankan pencarian berdasarkan kategori lalu menampilkan hasilnya
         hasilPencarian = PencarianKategori()
         TampilkanHasil(hasilPencarian)
 
     elif pilihan == 2:
+        # Menjalankan pencarian berdasarkan kata kunci string lalu menampilkan hasilnya
         hasilPencarian = PencarianString()
         TampilkanHasil(hasilPencarian)
 
     elif pilihan == 99:
+        # Mengubah status OpsiMenu untuk menghentikan loop menu Find
         OpsiMenu = 99
 
 
-# fitur utama
 def fitur_find():
     global OpsiMenu, dataProfil
 
-    # validasi file CSV
+    # Validasi keberadaan file CSV profil sebelum memulai fitur
     if not os.path.exists(csvProfil):
         print("File CSV profil tidak ditemukan!")
         return
 
-    # membaca data profil dan membersihkan spasi pada header
+    # Membaca seluruh data profil sebagai string dan membersihkan spasi berlebih pada nama kolom
     df_profil = pd.read_csv(csvProfil, dtype=str)
     df_profil.columns = df_profil.columns.str.strip()
 
+    # Validasi struktur header CSV
     if len(df_profil.columns) == 0:
         print("File CSV tidak memiliki header!")
         return
 
+    # Mengonversi DataFrame menjadi list of dictionaries dan mengisi nilai kosong (NaN) dengan string kosong
     dataProfil = df_profil.fillna("").to_dict(orient="records")
 
+    # Validasi apakah file CSV memiliki isi data
     if not dataProfil:
         print("Data CSV masih kosong!")
         return
 
+    # Mereset status menu setiap kali fitur_find dipanggil
     OpsiMenu = 0
 
-    # Loop pencarian sampai pengguna memilih 99
+    # Loop utama fitur pencarian sampai pengguna memilih 99 untuk keluar
     while OpsiMenu != 99:
         clear_screen()
         tampilan_Find()
@@ -370,6 +423,6 @@ def fitur_find():
         OpsiFind()
 
 
-# Biar ga langsung jalan kalau pakai import
+# Memastikan fitur_find() hanya berjalan otomatis jika file ini dieksekusi langsung (bukan di-import)
 if __name__ == "__main__":
     fitur_find()
