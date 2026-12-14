@@ -13,19 +13,38 @@ def clear_screen():
     os.system('cls' if os.name == 'nt' else 'clear')
 
 
-# buat menangani input tidak sesuai saat tampilan notifikasi
-def CheckFailure_OpsiNotif():
-    opsi_valid = ("1", "2", "3", "4", "99")
+# buat menangani input tidak sesuai saat tampilan notifikasi (opsi dinamis mengikuti halaman aktif)
+def CheckFailure_OpsiNotif(opsi_valid):
+    daftar_opsi_teks = ", ".join(opsi_valid)
     input_opsiNotification = ""
 
-    # Loop berjalan selama input bukan 1, 2, 3, 4, atau 99
+    # Loop berjalan selama input tidak sesuai opsi yang tersedia pada halaman saat ini
     while input_opsiNotification not in opsi_valid:
-        input_opsiNotification = input("Masukkan Pilihan Anda: ").strip()
+        input_opsiNotification = input("Masukkan Pilihan Anda : ").strip()
 
         if input_opsiNotification not in opsi_valid:
-            print("Error: Input tidak valid! Silakan masukkan angka 1, 2, 3, 4, atau 99.")
+            print(f"Error: Input tidak valid! Pilih {daftar_opsi_teks}.")
 
-    return int(input_opsiNotification)
+    return input_opsiNotification
+
+
+# Validasi pemilihan nomor urut profil yang tampil pada halaman aktif saat ini (sama seperti find.py)
+def CheckFailure_PilihanProfil(nomor_awal, nomor_akhir):
+    pilihan = ""
+
+    # Loop validasi terus berjalan hingga user memilih nomor urut profil yang tampil di halaman saat ini
+    while not pilihan.isdigit() or int(pilihan) < nomor_awal or int(pilihan) > nomor_akhir:
+        pilihan = input(
+            f"Pilih nomor profil tujuan ({nomor_awal} - {nomor_akhir}): "
+        ).strip()
+
+        if not pilihan.isdigit():
+            print("Error: Masukkan nomor berupa angka.")
+        elif int(pilihan) < nomor_awal or int(pilihan) > nomor_akhir:
+            print(f"Error: Pilih nomor {nomor_awal} sampai {nomor_akhir}.")
+
+    # Mengembalikan indeks list (dikurangi 1 karena nomor tampilan dimulai dari 1)
+    return int(pilihan) - 1
 
 
 # buat menangani input saat di tampilan detail profil
@@ -34,7 +53,7 @@ def CheckFailure_OpsiDetail():
 
     # Loop berjalan hingga user memilih 99 untuk kembali ke daftar notifikasi
     while input_opsiDetail != "99":
-        input_opsiDetail = input("Masukkan Pilihan Anda: ").strip()
+        input_opsiDetail = input("Masukkan Pilihan Anda : ").strip()
 
         if input_opsiDetail != "99":
             print("Error: Input tidak valid! Masukkan angka 99 untuk kembali.")
@@ -42,27 +61,15 @@ def CheckFailure_OpsiDetail():
     return int(input_opsiDetail)
 
 
-def KirimPesan_Notif(daftar_pengirim):
-    jumlah_notif = len(daftar_pengirim)
-    urutan_valid = False
-    indeks_tujuan = 0
-
-    # Loop sampai user pilih nomor urut profil yang sesuai daftar notifikasi yang ada
-    while not urutan_valid:
-        raw_urutan = input(f"Pilih nomor profil tujuan (1 - {jumlah_notif}): ").strip()
-
-        if raw_urutan.isdigit():
-            nomor = int(raw_urutan)
-            if 1 <= nomor <= jumlah_notif:
-                indeks_tujuan = nomor - 1
-                urutan_valid = True
-            else:
-                print(f"Error: Nomor profil harus antara 1 sampai {jumlah_notif}!")
-        else:
-            print("Error: Input tidak valid! Masukkan angka sesuai nomor profil.")
-
+def KirimPesan_Notif(daftar_pengirim, nomor_awal, nomor_akhir):
+    indeks_tujuan = CheckFailure_PilihanProfil(nomor_awal, nomor_akhir)
     penerima_tujuan = daftar_pengirim[indeks_tujuan]
-    message = input(f"Masukkan pesan untuk {penerima_tujuan}:\n")
+    message = input(f"Masukkan pesan untuk {penerima_tujuan}:\n").strip()
+
+    if not message:
+        print("Pesan tidak boleh kosong!")
+        input("Tekan Enter untuk melanjutkan...")
+        return
 
     # Cek apakah akhir file sudah memiliki baris baru (\n)
     if os.path.exists(csvInteraksi) and os.path.getsize(csvInteraksi) > 0:
@@ -108,27 +115,9 @@ def pilihan_detailProfil():
 """)
 
 
-def LihatDetailProfil_Notif(daftar_pengirim, df_profil):
-    jumlah_notif = len(daftar_pengirim)
-    urutan_valid = False
-    indeks_tujuan = 0
-    nomor_pilihan = 1
-
-    # Loop validasi nomor urut profil yang ingin dilihat detailnya
-    while not urutan_valid:
-        raw_urutan = input(f"Pilih nomor profil untuk melihat detail (1 - {jumlah_notif}): ").strip()
-
-        if raw_urutan.isdigit():
-            nomor = int(raw_urutan)
-            if 1 <= nomor <= jumlah_notif:
-                nomor_pilihan = nomor
-                indeks_tujuan = nomor - 1
-                urutan_valid = True
-            else:
-                print(f"Error: Nomor profil harus antara 1 sampai {jumlah_notif}!")
-        else:
-            print("Error: Input tidak valid! Masukkan angka sesuai nomor profil.")
-
+def LihatDetailProfil_Notif(daftar_pengirim, df_profil, nomor_awal, nomor_akhir):
+    indeks_tujuan = CheckFailure_PilihanProfil(nomor_awal, nomor_akhir)
+    nomor_pilihan = indeks_tujuan + 1
     id_pengirim = daftar_pengirim[indeks_tujuan]
     akun_aktif = account.currentUser.strip()
 
@@ -169,7 +158,7 @@ def LihatDetailProfil_Notif(daftar_pengirim, df_profil):
             opsi_detail = CheckFailure_OpsiDetail()
 
 
-def tampilan_notification(halaman_sekarang, total_halaman):
+def tampilan_notification():
     print(rf""" 
      _  __                     _   _ ___ ___     
     | |/ /__ ___ __ ____ _ _ _| | | | _ \_ _|    
@@ -180,27 +169,43 @@ def tampilan_notification(halaman_sekarang, total_halaman):
 | .` / _ \  _| |  _| / _/ _` |  _| / _ \ ' \(_-<
 |_|\_\___/\__|_|_| |_\__\__,_|\__|_\___/_||_/__/
 
-Notifikasi Anda ({account.currentUser}) - Halaman {halaman_sekarang}/{total_halaman}:
+================================================
 """)
 
 
-def pilihan_notifikasi():
-    print("""Pilihan Opsi
-(1) Interaksi & kirim pesan kepada seseorang di Notifikasi
-(2) Lihat detail profil pengirim
-(3) Halaman sebelumnya
-(4) Halaman berikutnya
-(99) Kembali ke menu awal
-""")
+def pilihan_notifikasi(total_data, ada_halaman_sebelumnya, ada_halaman_berikutnya):
+    # Menampilkan opsi aksi yang tersedia pada halaman notifikasi aktif (mengikuti pola find.py)
+    print("\nPilihan Opsi")
+    opsi_valid = []
+
+    if total_data > 0:
+        print("(1) Interaksi & kirim pesan kepada seseorang di Notifikasi")
+        print("(2) Lihat detail profil pengirim")
+        opsi_valid.extend(["1", "2"])
+
+    # Opsi navigasi halaman berikutnya hanya muncul jika masih ada data di halaman selanjutnya
+    if ada_halaman_berikutnya:
+        print("(3) Lanjut (halaman berikutnya)")
+        opsi_valid.append("3")
+
+    # Opsi navigasi halaman sebelumnya hanya muncul jika bukan berada di halaman pertama
+    if ada_halaman_sebelumnya:
+        print("(4) Kembali (halaman sebelumnya)")
+        opsi_valid.append("4")
+
+    print("(99) Kembali ke menu awal\n")
+    opsi_valid.append("99")
+
+    return opsi_valid
 
 
 def fitur_notification():
-    OpsiNotif = 0
-    halaman = 1
+    OpsiNotif = ""
+    indeks_awal = 0
     batas_per_halaman = 5
 
     # Loop utama menu notifikasi terus berjalan hingga user memilih 99 (kembali ke menu awal)
-    while OpsiNotif != 99:
+    while OpsiNotif != "99":
         clear_screen()
 
         # Baca data interaksi dan profil terbaru dari CSV lalu bersihkan spasi pada header kolom
@@ -228,32 +233,36 @@ def fitur_notification():
         # Ubah hasil filter ke list
         semua_notif = hasil.to_dict(orient="records")
         total_data = len(semua_notif)
-        total_halaman = max(1, (total_data + batas_per_halaman - 1) // batas_per_halaman)
 
-        if halaman > total_halaman:
-            halaman = total_halaman
-        if halaman < 1:
-            halaman = 1
+        # Jaga agar indeks_awal tetap valid jika jumlah data berubah
+        if indeks_awal >= total_data:
+            indeks_awal = 0
 
         # 1. Bagian Header
-        tampilan_notification(halaman, total_halaman)
+        tampilan_notification()
 
-        # 2. Bagian Daftar Notifikasi (maksimal 5 per halaman, format blok PROFIL dengan Nama & Pesan)
+        # 2. Bagian Daftar Notifikasi (maksimal 5 per halaman, sama seperti TampilkanHasil di find.py)
         daftar_pengirim = []
+        indeks_akhir = 0
+
         if total_data == 0:
+            print(f"Notifikasi Anda ({akun_aktif}):")
             print("Belum ada notifikasi.\n")
         else:
-            # Loop mengumpulkan seluruh ID pengirim agar nomor urut konsisten di semua halaman
+            # Kumpulkan seluruh ID pengirim sesuai urutan lengkap
             for item in semua_notif:
                 daftar_pengirim.append(item[kolom_pengirim].strip())
 
-            indeks_awal = (halaman - 1) * batas_per_halaman
-            indeks_akhir = indeks_awal + batas_per_halaman
-            notif_halaman = semua_notif[indeks_awal:indeks_akhir]
+            # Menentukan batas akhir indeks potongan data untuk halaman saat ini
+            indeks_akhir = min(indeks_awal + batas_per_halaman, total_data)
+            potongan_notif = semua_notif[indeks_awal:indeks_akhir]
 
-            # Loop menampilkan maksimal 5 notifikasi berisi header PROFIL, Nama, dan Pesan dalam tanda kutip
-            for offset, row in enumerate(notif_halaman):
-                nomor_profil = indeks_awal + offset + 1
+            print(f"============ NOTIFIKASI ({akun_aktif}) ============")
+            print("Jumlah notifikasi ditemukan :", total_data)
+            print(f"Menampilkan notifikasi      : {indeks_awal + 1} - {indeks_akhir} dari {total_data}\n")
+
+            # Loop menampilkan maksimal 5 notifikasi pada halaman aktif
+            for nomor, row in enumerate(potongan_notif, start=indeks_awal + 1):
                 pengirim = row[kolom_pengirim].strip()
                 pesan_masuk = row[kolom_pesan].strip()
 
@@ -265,40 +274,31 @@ def fitur_notification():
                 else:
                     nama_pengirim = pengirim
 
-                print(f"==================== PROFIL {nomor_profil} ====================")
+                print(f"==================== PROFIL {nomor} ====================")
                 print(f"Nama     : {nama_pengirim}")
                 print(f"Isi Pesan:")
                 print(f'"{pesan_masuk}"\n')
 
-        # 3. Bagian Footer Menu
-        pilihan_notifikasi()
+        # 3. Bagian Footer Menu dengan navigasi halaman dinamis
+        ada_halaman_sebelumnya = indeks_awal > 0
+        ada_halaman_berikutnya = indeks_akhir < total_data
 
-        OpsiNotif = CheckFailure_OpsiNotif()
+        opsi_valid = pilihan_notifikasi(
+            total_data,
+            ada_halaman_sebelumnya,
+            ada_halaman_berikutnya
+        )
 
-        if OpsiNotif == 1:
-            if len(daftar_pengirim) == 0:
-                print("Tidak ada pengirim yang dapat dibalas karena notifikasi kosong.")
-                input("Tekan Enter untuk melanjutkan...")
-            else:
-                KirimPesan_Notif(daftar_pengirim)
-        elif OpsiNotif == 2:
-            if len(daftar_pengirim) == 0:
-                print("Notifikasi masih kosong, tidak ada detail profil yang bisa dilihat.")
-                input("Tekan Enter untuk melanjutkan...")
-            else:
-                LihatDetailProfil_Notif(daftar_pengirim, df_profil)
-        elif OpsiNotif == 3:
-            if halaman > 1:
-                halaman -= 1
-            else:
-                print("Anda sudah berada di halaman pertama.")
-                input("Tekan Enter untuk melanjutkan...")
-        elif OpsiNotif == 4:
-            if halaman < total_halaman:
-                halaman += 1
-            else:
-                print("Anda sudah berada di halaman terakhir.")
-                input("Tekan Enter untuk melanjutkan...")
+        OpsiNotif = CheckFailure_OpsiNotif(opsi_valid)
+
+        if OpsiNotif == "1":
+            KirimPesan_Notif(daftar_pengirim, indeks_awal + 1, indeks_akhir)
+        elif OpsiNotif == "2":
+            LihatDetailProfil_Notif(daftar_pengirim, df_profil, indeks_awal + 1, indeks_akhir)
+        elif OpsiNotif == "3" and ada_halaman_berikutnya:
+            indeks_awal += batas_per_halaman
+        elif OpsiNotif == "4" and ada_halaman_sebelumnya:
+            indeks_awal = max(0, indeks_awal - batas_per_halaman)
 
 
 # Biar ga langsung jalan kalau pakai import

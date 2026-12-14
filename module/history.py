@@ -7,11 +7,13 @@ import module.profile as profile
 csvPesanTerkirim = "./data/KawanUPI_Interaction.csv"
 csvProfile = "./data/KawanUPI_Profile.csv"
 # keperluan input
-OpsiHistory = 0
+OpsiHistory = ""
+
 
 # buat bersihin layar
 def clear_screen():
     os.system('cls' if os.name == 'nt' else 'clear')
+
 
 # tampilan detail profil
 def tampilan_detailProfil(Nama, Angkatan, Prodi, Kontak, Biodata):
@@ -38,6 +40,7 @@ Biodata  :
 
 """)
 
+
 # tampilan opsi saat tampilan detail profil
 def pilihan_detailProfil():
     print("""
@@ -45,8 +48,9 @@ Pilihan Opsi
 (99) Kembali ke tampilan riwayat sebelumnya
 """)
 
+
 # tampilan header
-def tampilan_header_riwayat(halaman_sekarang, total_halaman):
+def tampilan_header_riwayat():
     print(rf"""
   _  __                     _   _ ___ ___ 
  | |/ /__ ___ __ ____ _ _ _| | | | _ \_ _|
@@ -57,38 +61,67 @@ def tampilan_header_riwayat(halaman_sekarang, total_halaman):
        |_||_|_/__/\__\___/_|  \_, |       
                               |__/                     
 
-Riwayat Pesan Terkirim ({account.currentUser}) - Halaman {halaman_sekarang}/{total_halaman}:
+===========================================
 """)
 
 
-def pilihan_riwayat():
-    print("""Pilihan Opsi
-(1) Lihat detail profil seseorang di riwayat
-(2) Halaman sebelumnya
-(3) Halaman berikutnya
-(99) Kembali ke menu awal
-""")
+def pilihan_riwayat(total_data, ada_halaman_sebelumnya, ada_halaman_berikutnya):
+    # Menampilkan opsi aksi yang tersedia pada halaman riwayat aktif
+    print("\nPilihan Opsi")
+    opsi_valid = []
 
-# cek input apakah valid atau tidak. (dipakai di tampilan history awal)
-def CheckFailure_OpsiHistory():
-    opsi_valid = (1, 2, 3, 99)
-    input_valid = False
-    pilihan = 0
+    if total_data > 0:
+        print("(1) Lihat detail profil seseorang di riwayat")
+        opsi_valid.append("1")
 
-    # Loop validasi terus berjalan selama input pengguna belum valid (bukan 1, 2, 3, atau 99)
-    while not input_valid:
-        input_opsiHistory = input("Masukkan Pilihan Anda: ").strip()
+    # Opsi navigasi halaman berikutnya hanya muncul jika masih ada data di halaman selanjutnya
+    if ada_halaman_berikutnya:
+        print("(2) Lanjut (halaman berikutnya)")
+        opsi_valid.append("2")
 
-        if input_opsiHistory.isdigit():
-            pilihan = int(input_opsiHistory)
-            if pilihan in opsi_valid:
-                input_valid = True
-            else:
-                print("Tidak ada opsi tersebut. Silakan pilih 1, 2, 3, atau 99.")
-        else:
-            print("Input tidak valid! Harap masukkan angka (1, 2, 3, atau 99).")
+    # Opsi navigasi halaman sebelumnya hanya muncul jika bukan berada di halaman pertama
+    if ada_halaman_sebelumnya:
+        print("(3) Kembali (halaman sebelumnya)")
+        opsi_valid.append("3")
+
+    print("(99) Kembali ke menu awal\n")
+    opsi_valid.append("99")
+
+    return opsi_valid
+
+
+# cek input apakah valid atau tidak (opsi dinamis mengikuti halaman aktif)
+def CheckFailure_OpsiHistory(opsi_valid):
+    daftar_opsi_teks = ", ".join(opsi_valid)
+    pilihan = ""
+
+    # Loop validasi terus berjalan selama input tidak sesuai opsi halaman yang tersedia
+    while pilihan not in opsi_valid:
+        pilihan = input("Masukkan Pilihan Anda : ").strip()
+
+        if pilihan not in opsi_valid:
+            print(f"Error: Input tidak valid! Pilih {daftar_opsi_teks}.")
 
     return pilihan
+
+
+# Validasi pemilihan nomor urut profil yang tampil pada halaman aktif saat ini
+def CheckFailure_PilihanProfil(nomor_awal, nomor_akhir):
+    pilihan = ""
+
+    # Loop validasi terus berjalan hingga user memilih nomor urut profil yang tampil di halaman saat ini
+    while not pilihan.isdigit() or int(pilihan) < nomor_awal or int(pilihan) > nomor_akhir:
+        pilihan = input(
+            f"Pilih nomor profil tujuan ({nomor_awal} - {nomor_akhir}): "
+        ).strip()
+
+        if not pilihan.isdigit():
+            print("Error: Masukkan nomor berupa angka.")
+        elif int(pilihan) < nomor_awal or int(pilihan) > nomor_akhir:
+            print(f"Error: Pilih nomor {nomor_awal} sampai {nomor_akhir}.")
+
+    # Mengembalikan indeks list (dikurangi 1 karena nomor tampilan dimulai dari 1)
+    return int(pilihan) - 1
 
 
 # cek input apakah valid atau tidak. (dipakai setelah opsi melihat detail profil di menu history)
@@ -98,40 +131,23 @@ def CheckFailure_OpsiDetail():
 
     # Loop validasi terus berjalan hingga user memasukkan angka 99 untuk kembali
     while not input_valid:
-        input_opsiHistory = input("Masukkan Pilihan Anda: ").strip()
+        input_opsiHistory = input("Masukkan Pilihan Anda : ").strip()
 
         if input_opsiHistory.isdigit():
             pilihan = int(input_opsiHistory)
             if pilihan == 99:
                 input_valid = True
             else:
-                print("Tidak ada opsi tersebut. Silakan pilih 99 untuk kembali.")
+                print("Error: Tidak ada opsi tersebut. Silakan pilih 99 untuk kembali.")
         else:
-            print("Input tidak valid! Harap masukkan angka 99.")
+            print("Error: Input tidak valid! Harap masukkan angka 99.")
 
     return pilihan
 
+
 # fitur lihat detail profil
-def LihatDetailProfil(daftar_penerima, df_Profile):
-    jumlah_riwayat = len(daftar_penerima)
-    urutan_valid = False
-    indeks_tujuan = 0
-
-    # input untuk memilih profil yang ingin dilihat lebih lanjut
-    # Loop validasi terus berjalan hingga user memilih nomor profil penerima yang sesuai daftar riwayat
-    while not urutan_valid:
-        raw_urutan = input(f"Pilih nomor profil yang ingin dilihat (1 - {jumlah_riwayat}): ").strip()
-
-        if raw_urutan.isdigit():
-            nomor = int(raw_urutan)
-            if 1 <= nomor <= jumlah_riwayat:
-                indeks_tujuan = nomor - 1
-                urutan_valid = True
-            else:
-                print(f"Nomor profil harus antara 1 sampai {jumlah_riwayat}!")
-        else:
-            print("Input tidak valid! Masukkan angka sesuai nomor profil.")
-
+def LihatDetailProfil(daftar_penerima, df_Profile, nomor_awal, nomor_akhir):
+    indeks_tujuan = CheckFailure_PilihanProfil(nomor_awal, nomor_akhir)
     id_tujuan = daftar_penerima[indeks_tujuan]
     akun_aktif = account.currentUser.strip()
 
@@ -173,15 +189,16 @@ def LihatDetailProfil(daftar_penerima, df_Profile):
             pilihan_detailProfil()
             opsi_detail = CheckFailure_OpsiDetail()
 
+
 # fitur history
 def fitur_history():
     global OpsiHistory
-    OpsiHistory = 0
-    halaman = 1
+    OpsiHistory = ""
+    indeks_awal = 0
     batas_per_halaman = 5
 
     # Loop utama riwayat pesan terus berjalan hingga user memilih opsi 99 (kembali ke menu awal)
-    while OpsiHistory != 99:
+    while OpsiHistory != "99":
         clear_screen()
 
         # dapetin akun saat ini dari module account.py
@@ -211,33 +228,36 @@ def fitur_history():
 
         semua_riwayat = hasil_riwayat.to_dict(orient="records")
         total_data = len(semua_riwayat)
-        total_halaman = max(1, (total_data + batas_per_halaman - 1) // batas_per_halaman)
 
-        if halaman > total_halaman:
-            halaman = total_halaman
-        if halaman < 1:
-            halaman = 1
+        # Jaga agar indeks_awal tetap valid jika jumlah data berubah
+        if indeks_awal >= total_data:
+            indeks_awal = 0
 
-        # 1. tampilan Header
-        tampilan_header_riwayat(halaman, total_halaman)
+        # 1. Tampilan Header
+        tampilan_header_riwayat()
 
-        # 2. tampilan Isi Riwayat Pesan (maksimal 5 pesan terkirim per halaman)
+        # 2. Tampilan Isi Riwayat Pesan (maksimal 5 pesan terkirim per halaman)
         daftar_penerima = []
+        indeks_akhir = 0
+
         if total_data == 0:
+            print(f"Riwayat Pesan Terkirim ({akun_aktif}):")
             print("Belum ada riwayat pesan terkirim.\n")
         else:
             # Loop mengumpulkan seluruh ID penerima agar nomor profil konsisten di semua halaman
             for item in semua_riwayat:
                 daftar_penerima.append(item[kolom_penerima].strip())
 
-            # buat menentukan halaman awal dan akhir
-            indeks_awal = (halaman - 1) * batas_per_halaman
-            indeks_akhir = indeks_awal + batas_per_halaman
-            riwayat_halaman = semua_riwayat[indeks_awal:indeks_akhir]
+            # Menentukan batas akhir indeks potongan data untuk halaman saat ini
+            indeks_akhir = min(indeks_awal + batas_per_halaman, total_data)
+            potongan_riwayat = semua_riwayat[indeks_awal:indeks_akhir]
 
-            # Loop menampilkan maksimal 5 pesan terkirim pada halaman aktif sesuai format gambar
-            for offset, row in enumerate(riwayat_halaman):
-                nomor_profil = indeks_awal + offset + 1
+            print(f"============ RIWAYAT ({akun_aktif}) ============")
+            print("Jumlah riwayat ditemukan :", total_data)
+            print(f"Menampilkan riwayat      : {indeks_awal + 1} - {indeks_akhir} dari {total_data}\n")
+
+            # Loop menampilkan maksimal 5 pesan terkirim pada halaman aktif
+            for nomor, row in enumerate(potongan_riwayat, start=indeks_awal + 1):
                 id_penerima = row[kolom_penerima].strip()
                 isi_pesan = row[kolom_pesan].strip()
 
@@ -251,33 +271,29 @@ def fitur_history():
                 else:
                     nama_tampil = id_penerima
 
-                print(f"==================== PROFIL {nomor_profil} ====================")
+                print(f"==================== PROFIL {nomor} ====================")
                 print(f"Nama     : {nama_tampil}")
                 print("Isi Pesan:")
                 print(f'"{isi_pesan}"\n')
 
-        # 3. Bagian Pilihan Opsi
-        pilihan_riwayat()
-        OpsiHistory = CheckFailure_OpsiHistory()
+        # 3. Bagian Pilihan Opsi dengan navigasi halaman dinamis
+        ada_halaman_sebelumnya = indeks_awal > 0
+        ada_halaman_berikutnya = indeks_akhir < total_data
 
-        if OpsiHistory == 1:
-            if len(daftar_penerima) == 0:
-                print("Riwayat masih kosong, tidak ada profil yang bisa dilihat.")
-                input("Tekan Enter untuk melanjutkan...")
-            else:
-                LihatDetailProfil(daftar_penerima, df_Profile)
-        elif OpsiHistory == 2:
-            if halaman > 1:
-                halaman -= 1
-            else:
-                print("Anda sudah berada di halaman pertama.")
-                input("Tekan Enter untuk melanjutkan...")
-        elif OpsiHistory == 3:
-            if halaman < total_halaman:
-                halaman += 1
-            else:
-                print("Anda sudah berada di halaman terakhir.")
-                input("Tekan Enter untuk melanjutkan...")
+        opsi_valid = pilihan_riwayat(
+            total_data,
+            ada_halaman_sebelumnya,
+            ada_halaman_berikutnya
+        )
+
+        OpsiHistory = CheckFailure_OpsiHistory(opsi_valid)
+
+        if OpsiHistory == "1":
+            LihatDetailProfil(daftar_penerima, df_Profile, indeks_awal + 1, indeks_akhir)
+        elif OpsiHistory == "2" and ada_halaman_berikutnya:
+            indeks_awal += batas_per_halaman
+        elif OpsiHistory == "3" and ada_halaman_sebelumnya:
+            indeks_awal = max(0, indeks_awal - batas_per_halaman)
 
 
 # Biar ga langsung jalan kalau pakai import
