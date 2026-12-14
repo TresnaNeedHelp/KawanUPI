@@ -6,9 +6,9 @@ import module.profile as profile
 # --- KONFIGURASI PATH & VARIABEL GLOBAL ---
 # Mengambil lokasi folder utama proyek (satu tingkat di atas folder module)
 
-# Menentukan path lengkap menuju file CSV di dalam folder data
-csvProfil = os.path.join(folderProyek, "data", "KawanUPI_Profile.csv")
-csvInteraksi = os.path.join(folderProyek, "data", "KawanUPI_Interaction.csv")
+# Keperluan akses csv
+csvProfil = "./data/KawanUPI_Profile.csv"
+csvInteraksi = "./data/KawanUPI_Interaction.csv"
 
 # List global untuk menampung seluruh data profil yang dimuat dari CSV
 dataProfil = []
