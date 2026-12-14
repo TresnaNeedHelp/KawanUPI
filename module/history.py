@@ -6,14 +6,14 @@ import module.profile as profile
 # keperluan akses csv
 csvPesanTerkirim = "./data/KawanUPI_Interaction.csv"
 csvProfile = "./data/KawanUPI_Profile.csv"
-
+# keperluan input
 OpsiHistory = 0
 
-
+# buat bersihin layar
 def clear_screen():
     os.system('cls' if os.name == 'nt' else 'clear')
 
-
+# tampilan detail profil
 def tampilan_detailProfil(Nama, Angkatan, Prodi, Kontak, Biodata):
     print(rf"""
   _  __                     _   _ ___ ___ 
@@ -38,14 +38,14 @@ Biodata  :
 
 """)
 
-
+# tampilan opsi saat tampilan detail profil
 def pilihan_detailProfil():
     print("""
 Pilihan Opsi
 (99) Kembali ke tampilan riwayat sebelumnya
 """)
 
-
+# tampilan header
 def tampilan_header_riwayat(halaman_sekarang, total_halaman):
     print(rf"""
   _  __                     _   _ ___ ___ 
@@ -69,7 +69,7 @@ def pilihan_riwayat():
 (99) Kembali ke menu awal
 """)
 
-
+# cek input apakah valid atau tidak. (dipakai di tampilan history awal)
 def CheckFailure_OpsiHistory():
     opsi_valid = (1, 2, 3, 99)
     input_valid = False
@@ -91,6 +91,7 @@ def CheckFailure_OpsiHistory():
     return pilihan
 
 
+# cek input apakah valid atau tidak. (dipakai setelah opsi melihat detail profil di menu history)
 def CheckFailure_OpsiDetail():
     input_valid = False
     pilihan = 0
@@ -110,12 +111,13 @@ def CheckFailure_OpsiDetail():
 
     return pilihan
 
-
+# fitur lihat detail profil
 def LihatDetailProfil(daftar_penerima, df_Profile):
     jumlah_riwayat = len(daftar_penerima)
     urutan_valid = False
     indeks_tujuan = 0
 
+    # input untuk memilih profil yang ingin dilihat lebih lanjut
     # Loop validasi terus berjalan hingga user memilih nomor profil penerima yang sesuai daftar riwayat
     while not urutan_valid:
         raw_urutan = input(f"Pilih nomor profil yang ingin dilihat (1 - {jumlah_riwayat}): ").strip()
@@ -171,7 +173,7 @@ def LihatDetailProfil(daftar_penerima, df_Profile):
             pilihan_detailProfil()
             opsi_detail = CheckFailure_OpsiDetail()
 
-
+# fitur history
 def fitur_history():
     global OpsiHistory
     OpsiHistory = 0
@@ -182,6 +184,7 @@ def fitur_history():
     while OpsiHistory != 99:
         clear_screen()
 
+        # dapetin akun saat ini dari module account.py
         akun_aktif = account.currentUser.strip()
 
         # Baca ulang data CSV terbaru agar pesan yang baru dikirim langsung muncul
@@ -215,10 +218,10 @@ def fitur_history():
         if halaman < 1:
             halaman = 1
 
-        # 1. Bagian Header
+        # 1. tampilan Header
         tampilan_header_riwayat(halaman, total_halaman)
 
-        # 2. Bagian Isi Riwayat Pesan (maksimal 5 pesan terkirim per halaman)
+        # 2. tampilan Isi Riwayat Pesan (maksimal 5 pesan terkirim per halaman)
         daftar_penerima = []
         if total_data == 0:
             print("Belum ada riwayat pesan terkirim.\n")
@@ -227,6 +230,7 @@ def fitur_history():
             for item in semua_riwayat:
                 daftar_penerima.append(item[kolom_penerima].strip())
 
+            # buat menentukan halaman awal dan akhir
             indeks_awal = (halaman - 1) * batas_per_halaman
             indeks_akhir = indeks_awal + batas_per_halaman
             riwayat_halaman = semua_riwayat[indeks_awal:indeks_akhir]
@@ -238,6 +242,8 @@ def fitur_history():
                 isi_pesan = row[kolom_pesan].strip()
 
                 cocok_profil = df_Profile[df_Profile[kolom_id].str.strip().str.lower() == id_penerima.lower()]
+
+                # Ubah tabel hasil filter jadi list dictionary biar gampang dibaca per baris
                 daftar_cocok = cocok_profil.to_dict(orient="records")
 
                 if len(daftar_cocok) > 0 and daftar_cocok[0][kolom_nama].strip():

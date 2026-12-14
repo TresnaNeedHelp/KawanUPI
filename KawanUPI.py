@@ -91,7 +91,7 @@ Silakan lengkapi profil Anda terlebih dahulu sebelum masuk ke menu utama!
     biodata = ""
     # Loop validasi terus berjalan hingga user mengisi biodata singkat
     while biodata == "":
-        biodata = input("\nBiodata singkat (akhiri dengan Enter) : ").strip()
+        biodata = input("\nBiodata (akhiri dengan Enter) : ").strip()
         if biodata == "":
             print("Biodata tidak boleh kosong!")
 

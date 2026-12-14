@@ -7,6 +7,7 @@ import module.profile as profile
 csvProfil = "./data/KawanUPI_Profile.csv"
 csvInteraksi = "./data/KawanUPI_Interaction.csv"
 
+# variabel kosong buat tempat nyimpen 1 baris csv yang diambil lalu di pecah jadi variabel ini
 User_ID = ""
 Nama = ""
 Angkatan = ""
@@ -17,11 +18,11 @@ Kontak = ""
 status_opsi = 0
 BisaKirimPesan = False
 
-
+# buat bersihin layar
 def clear_screen():
     os.system('cls' if os.name == 'nt' else 'clear')
 
-
+# tampilan pencarian acak (match)
 def tampilan_PencarianAcak(Nama, Angkatan, Prodi, Kontak_Tampil, Biodata):
     print(rf"""
     _  __                     _   _ ___ ___ 
@@ -45,7 +46,7 @@ Biodata:
 
     """)
 
-
+# tampilian opsi pada penarian acak
 def Pilihan_PencarianAcak():
     print("""
 Pilihan Opsi
@@ -54,7 +55,7 @@ Pilihan Opsi
 (99) Kembali ke menu awal    
     """)
 
-
+# buat cek kesalahan input
 def CheckFailure_OpsiMatch():
     input_valid = False
     pilihan = 0
@@ -74,7 +75,7 @@ def CheckFailure_OpsiMatch():
 
     return pilihan
 
-
+# ini buat ubah status bisa kirim pesan berdasarkan input
 def proses_OpsiMatch():
     global BisaKirimPesan, status_opsi
     pilihan = CheckFailure_OpsiMatch()
@@ -85,6 +86,7 @@ def proses_OpsiMatch():
     elif pilihan == 99:
         status_opsi = 99
 
+# buat kirim pesan saat match
 
 def KirimPesan_Match():
     global BisaKirimPesan
@@ -111,7 +113,7 @@ def KirimPesan_Match():
         BisaKirimPesan = False
 
 
-# Fitur utama
+# Fitur utama match
 def fitur_match():
     global status_opsi, User_ID, Nama, Angkatan, Prodi, Biodata, Kontak
     status_opsi = 0
@@ -119,7 +121,8 @@ def fitur_match():
     df_Match = pd.read_csv(csvProfil, dtype=str).fillna("")
     df_Match.columns = df_Match.columns.str.strip()
 
-    # Ambil nama kolom secara dinamis dari header CSV agar tidak memakai iloc
+    # Ambil nama kolom secara dinamis dari header CSV
+    # ngambil 1 
     kolom_profil = list(df_Match.columns)
     kolom_id = kolom_profil[0]
     kolom_nama = kolom_profil[1]
@@ -128,9 +131,11 @@ def fitur_match():
     kolom_biodata = kolom_profil[4]
     kolom_kontak = kolom_profil[5]
 
+    # dapetin akun saat ini dari module account.py
     akun_aktif = account.currentUser.strip()
     kandidat_match = df_Match[df_Match[kolom_id].str.strip().str.lower() != akun_aktif.lower()]
 
+    # pengaman jika csvnya menghilang
     if kandidat_match.empty:
         kandidat_match = df_Match
 
