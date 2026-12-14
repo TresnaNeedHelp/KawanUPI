@@ -1,91 +1,122 @@
+import os
 import pandas as pd
 
-file_account = "data/KawanUPI_Account.csv"
+file_account = "./data/KawanUPI_Account.csv"
+currentUser = ""
 
-def register():
-    data_account = pd.read_csv(file_account)
 
+def clear_screen():
+    os.system('cls' if os.name == 'nt' else 'clear')
+
+
+def tampilan_register():
     print(r"""
-
-    ______ _____ _____ _____ _____ _____ ___________ 
-    | ___ \  ___|  __ \_   _/  ___|_   _|  ___| ___ \
-    | |_/ / |__ | |  \/ | | \ `--.  | | | |__ | |_/ /
-    |    /|  __|| | __  | |  `--. \ | | |  __||    / 
-    | |\ \| |___| |_\ \_| |_/\__/ / | | | |___| |\ \ 
-    \_| \_\____/ \____/\___/\____/  \_/ \____/\_| \_|
-                                                    
-                                                    
-    """)
-    username        = input("Username         : ")
-    password        = input("Password         : ")
-    confirmPassword = input("Confirm Password : ")
-
-    if username == "" or password == "":
-        print("\nRequired to fill username and password")
-        return
-
-    if username in data_account["username"].values:
-        print("\nUsername has been used")
-        return
-
-    if password != confirmPassword:
-        print("\nConfirm password does not match!")
-        return
-
-    # Bikin id_user
-    id_user = "U" + str(len(data_account) + 1).zfill(3)
-
-    new_account = pd.DataFrame({
-        "id_user": [id_user],
-        "username": [username],
-        "password": [password]
-    })
-
-    data_account = pd.concat(
-        [data_account, new_account],
-        ignore_index=True
-    )
-
-    data_account.to_csv(file_account, index=False)
-
-    print("\nRegister succesfull!")
-    print("Please Login")
-
-
-
-def login():
-
-    data_account = pd.read_csv(file_account)
-
-    print(r"""
-     _     _____ _____ _____ _   _ 
-    | |   |  _  |  __ \_   _| \ | |
-    | |   | | | | |  \/ | | |  \| |
-    | |   | | | | | __  | | | . ` |
-    | |___\ \_/ / |_\ \_| |_| |\  |
-    \_____/\___/ \____/\___/\_| \_/
-                               
-                                                                                                                                           
+ _  __                     _   _ ___ ___ 
+| |/ /__ ___ __ ____ _ _ _| | | | _ \_ _|
+| ' </ _` \ V  V / _` | ' \ |_| |  _/| | 
+|_|\_\__,_|\_/\_/\__,_|_||_\___/|_| |___|
+    | _ \___ __ _(_)__| |_ ___ _ _           
+    |   / -_) _` | (_-<  _/ -_) '_|          
+    |_|_\___\__, |_/__/\__\___|_|            
+            |___/                            
+============================================
+Catatan:
+- Username akan otomatis disimpan dalam huruf kecil.
+- Password bersifat case-sensitive (huruf besar/kecil berpengaruh).
+============================================
     """)
 
-    username = input("Username : ")
-    password = input("Password : ")
 
-    # Mengecek akun
-    account = data_account[
-        (data_account["username"] == username) &
-        (data_account["password"] == password)
-    ]
+def tampilan_login():
+    print(r"""
+ _  __                     _   _ ___ ___ 
+| |/ /__ ___ __ ____ _ _ _| | | | _ \_ _|
+| ' </ _` \ V  V / _` | ' \ |_| |  _/| | 
+|_|\_\__,_|\_/\_/\__,_|_||_\___/|_| |___|
+        | |   ___  __ _(_)_ _             
+        | |__/ _ \/ _` | | ' \          
+        |____\___/\__, |_|_||_|                  
+                  |___/                  
+    """)
 
-    if len(account) > 0:
 
-        id_user = account["id_user"].values[0]
+def fitur_register():
+    data_account = pd.read_csv(file_account, dtype=str)
+    data_account.columns = data_account.columns.str.strip()
 
-        print("\nLogin succesfull!")
-        print("Welcome!,", username)
+    register_berhasil = False
 
-        return id_user
+    # Loop registrasi terus berjalan hingga user berhasil mendaftarkan akun yang valid
+    while not register_berhasil:
+        clear_screen()
+        tampilan_register()
 
-    else:
+        username = input("Masukkan Nama Akun Anda     : ").strip().lower()
+        password = input("Masukkan Kata Sandi         : ").strip()
+        confirmPassword = input("Konfirmasi Kata Sandi : ").strip()
 
-        print("\nIncorrect Username or password!")
+        if username == "" or password == "":
+            print("\nAnda harus mengisi username dan kata sandi!")
+            input("Tekan Enter untuk input ulang...")
+        elif username in data_account["username"].str.strip().str.lower().values:
+            print("\nNama Akun Sudah Terpakai!")
+            input("Tekan Enter untuk input ulang...")
+        elif password != confirmPassword:
+            print("\nKonfirmasi Kata Sandi Tidak Cocok!")
+            input("Tekan Enter untuk input ulang...")
+        else:
+            register_berhasil = True
+
+    # Cek apakah akhir file sudah memiliki baris baru (\n) tanpa menggunakan .seek()
+    if os.path.exists(file_account) and os.path.getsize(file_account) > 0:
+        with open(file_account, mode="r", encoding="utf-8") as f_cek:
+            isi_file = f_cek.read()
+            if len(isi_file) > 0 and isi_file[-1] != "\n":
+                with open(file_account, mode="a", encoding="utf-8") as f_enter:
+                    f_enter.write("\n")
+
+    # Tambahkan 1 baris data baru dengan format: username,password
+    new_account = pd.DataFrame([[username, password]])
+    new_account.to_csv(file_account, mode="a", header=False, index=False, encoding="utf-8")
+
+    print(f"\nRegister successful! Username terdaftar sebagai '{username}'.")
+    print("Mohon masukkan akun...")
+    input("Tekan Enter untuk melanjutkan ke halaman Masuk...")
+
+    # Alihkan user langsung ke fitur login setelah register berhasil
+    return fitur_login()
+
+
+def fitur_login():
+    global currentUser
+
+    data_account = pd.read_csv(file_account, dtype=str)
+    data_account.columns = data_account.columns.str.strip()
+
+    login_berhasil = False
+
+    # Loop login terus berjalan hingga username dan password sesuai dengan data di CSV
+    while not login_berhasil:
+        clear_screen()
+        tampilan_login()
+
+        username = input("Username : ").strip().lower()
+        password = input("Password : ").strip()
+
+        # Mengecek kecocokan username (huruf kecil) dan password di CSV
+        account = data_account[
+            (data_account["username"].str.strip().str.lower() == username) &
+            (data_account["password"].str.strip() == password)
+        ]
+
+        if len(account) > 0:
+            currentUser = username
+            login_berhasil = True
+            print("\nLogin successful!")
+            print(f"Welcome, {currentUser}!")
+            input("Tekan Enter untuk masuk ke menu utama...")
+        else:
+            print("\nIncorrect Username or password! Please try again.")
+            input("Tekan Enter untuk input ulang...")
+
+    return currentUser
