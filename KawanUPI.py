@@ -14,7 +14,6 @@ import module.setting as setting
 def clear_screen():
     os.system('cls' if os.name == 'nt' else 'clear')
 
-
 def cek_dan_lengkapi_profile(username):
     csv_profile = "./data/KawanUPI_Profile.csv"
     df_profile = pd.read_csv(csv_profile, dtype=str)
@@ -231,4 +230,8 @@ def start_app():
 
 
 if __name__ == "__main__":
-    start_app()
+    try:
+        start_app()  # Ganti dengan nama fungsi utama KawanUPI milikmu
+    except KeyboardInterrupt:
+        print("\nAplikasi ditutup paksa.") 
+        # antisipasi CTRL+C
