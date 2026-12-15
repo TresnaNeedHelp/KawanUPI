@@ -1,9 +1,10 @@
 import os
 import pandas as pd
-import pwinput# library buat nutup password jadi *
+import pwinput # library buat nutup password jadi *
 
 # keperluan akses csv
 file_account = "./data/KawanUPI_Account.csv"
+file_session = "./data/session.txt"
 # untuk set akun saat ini
 currentUser = ""
 
@@ -42,6 +43,37 @@ def tampilan_login():
         |____\___/\__, |_|_||_|                  
                   |___/                  
     """)
+
+def simpan_session(username):
+    with open(file_session, mode="w", encoding="utf-8") as f:
+        f.write(username.strip())
+
+def hapus_session():
+    global currentUser
+    currentUser = ""
+    with open(file_session, mode="w", encoding="utf-8") as f:
+        f.write("")
+
+def cek_session():
+    global currentUser
+    if not os.path.exists(file_session) or os.path.getsize(file_session) == 0:
+        return None
+
+    with open(file_session, mode="r", encoding="utf-8") as f:
+        saved_user = f.read().strip()
+
+    if saved_user == "":
+        return None
+
+    # Pastikan username yang tersimpan di session masih valid di KawanUPI_Account.csv
+    if os.path.exists(file_account) and os.path.getsize(file_account) > 0:
+        data_account = pd.read_csv(file_account, dtype=str).fillna("")
+        data_account.columns = data_account.columns.str.strip()
+        if saved_user in data_account["username"].str.strip().values:
+            currentUser = saved_user
+            return currentUser
+
+    return None
 
 def tanya_ulang():
     """Return True kalau user mengetik 99 (ingin kembali ke menu awal)."""
@@ -127,6 +159,7 @@ def fitur_login():
 
         if len(account) > 0:
             currentUser = username
+            simpan_session(username)
             login_berhasil = True
             print("\nLogin successful!")
             print(f"Welcome, {currentUser}!")

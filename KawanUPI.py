@@ -121,6 +121,7 @@ Silakan lengkapi profil Anda terlebih dahulu sebelum masuk ke menu utama!
 
 def main_menu(id_user):
     sedang_login = True
+    keluar_aplikasi = False
 
     # Loop menu utama berjalan terus selama user belum melakukan log out dari menu Setting
     while sedang_login:
@@ -144,8 +145,9 @@ Selamat Datang di KawanUPI!
 3. Notification
 4. History
 5. My Profile
+6. Keluar Aplikasi
+         """)
 # 6. Setting
-        """)
 
         pilihan = input("\nPilih Opsi : ").strip()
 
@@ -167,6 +169,21 @@ Selamat Datang di KawanUPI!
 
         elif pilihan == "5":
             profile.fitur_profile()
+            if account.currentUser == "":
+                sedang_login = False
+
+        elif pilihan == "6":
+            clear_screen()
+            print(r"""
+         _____ _   _   ___   _   _  _   ____   _______ _   _ 
+        |_   _| | | | / _ \ | \ | || | / /\ \ / /  _  | | | |
+          | | | |_| |/ /_\ \|  \| || |/ /  \ V /| | | | | | |
+          | | |  _  ||  _  || . ` ||    \   \ / | | | | | | |
+          | | | | | || | | || |\  || |\  \  | | \ \_/ / |_| |
+          \_/ \_| |_/\_| |_/\_| \_/\_| \_/  \_/  \___/ \___/ 
+          """)
+            sedang_login = False
+            keluar_aplikasi = True
 
         # elif pilihan == "6":
         #     setting.currentUser = id_user
@@ -178,9 +195,18 @@ Selamat Datang di KawanUPI!
             print("Input tidak valid! Silakan pilih menu 1 sampai 6.")
             input("Tekan Enter untuk melanjutkan...")
 
+    return "exit" if keluar_aplikasi else "logout"
+
 
 def start_app():
     select = ""
+
+    sesi_aktif = account.cek_session()
+    if sesi_aktif is not None:
+        cek_dan_lengkapi_profile(sesi_aktif)
+        hasil_menu = main_menu(sesi_aktif)
+        if hasil_menu == "exit":
+            return
 
     # Loop menu awal berjalan terus hingga user memilih 3 (Exit)
     while select != "3":
@@ -205,13 +231,17 @@ def start_app():
             id_user = account.fitur_login()
             if id_user is not None:
                 cek_dan_lengkapi_profile(id_user)
-                main_menu(id_user)
+                hasil_menu = main_menu(id_user)
+                if hasil_menu == "exit":
+                    return
 
         elif select == "2":
             id_user = account.fitur_register()
             if id_user is not None:
                 cek_dan_lengkapi_profile(id_user)
-                main_menu(id_user)
+                hasil_menu = main_menu(id_user)
+                if hasil_menu == "exit":
+                    return
 
         elif select == "3":
             clear_screen()
@@ -233,5 +263,5 @@ if __name__ == "__main__":
     try:
         start_app()  # Ganti dengan nama fungsi utama KawanUPI milikmu
     except KeyboardInterrupt:
-        print("\nAplikasi ditutup paksa.") 
+        print("\nAplikasi ditutup.") 
         # antisipasi CTRL+C

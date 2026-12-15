@@ -150,6 +150,7 @@ def fitur_setting():
 
     if OpsiSetting == 2:
         account.currentUser = ""
+        account.hapus_session()
         print("Berhasil log out...")
         input("Tekan Enter untuk kembali ke menu awal...")
         return "logout"
