@@ -38,9 +38,24 @@ def cek_dan_lengkapi_profile(username):
                 |_|                                             
 
 Akun '{username}' belum memiliki data profil.
-Silakan lengkapi profil Anda terlebih dahulu sebelum masuk ke menu utama!
+Apakah Anda ingin melengkapi profil sekarang?
+(1) Ya, lengkapi profil sekarang
+(2) Lewati dulu (bisa dilengkapi nanti di menu My Profile -> Update profile)
 ====================================================================
     """)
+
+    pilihan_awal = ""
+    # Loop validasi terus berjalan hingga user memilih angka 1 atau 2
+    while pilihan_awal not in ("1", "2"):
+        pilihan_awal = input("Masukan pilihan (1/2) : ").strip()
+        if pilihan_awal not in ("1", "2"):
+            print("Pilihan tidak valid! Ketik 1 untuk melengkapi ketik 2 untuk melewati.")
+    
+    # Jika user memilih 2, lewati pembuatan profil dan langsung masuk ke main_menu
+    if pilihan_awal == "2":
+        print("\nPengisian profil dilewati. Anda dapat melengkapinya kapan saja di menu My Profile.")
+        input("Tekan Enter untuk masuk ke menu utama...")
+        return
 
     # 1. Input Nama Display (boleh pakai spasi, tidak boleh kosong)
     nama_display = ""
