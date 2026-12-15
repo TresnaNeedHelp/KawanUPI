@@ -1,6 +1,7 @@
 import os
 import pandas as pd
 import module.account as account
+import module.setting as setting
 
 # Keperluan akses csv 
 csvProfil = "./data/KawanUPI_Profile.csv"
@@ -137,6 +138,7 @@ def pilihan_profile():
     print("""Pilihan Opsi
 (1) Update profile
 (2) Daftar relasi
+(3) Setting
 (99) Kembali ke main menu
 """)
 
@@ -152,7 +154,7 @@ def CheckFailure_OpsiProfile():
 
         if raw_input.isdigit():
             pilihan = int(raw_input)
-            if pilihan in (1, 2, 99):
+            if pilihan in (1, 2, 3, 99):
                 input_valid = True
             else:
                 print("Error: Opsi tidak tersedia! Silakan pilih 1, 2, atau 99.")
@@ -393,6 +395,10 @@ def fitur_profile():
             update_profile(akun_aktif)
         elif opsi_profile == 2:
             tampilkan_daftar_relasi(akun_aktif)
+        elif opsi_profile == 3:
+            status_setting = setting.fitur_setting()
+            if status_setting == "logout":
+                opsi_profile = 99
 
 
 # Pastikan fungsi tidak otomatis berjalan saat modul di-import oleh file lain

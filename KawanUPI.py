@@ -144,7 +144,7 @@ Selamat Datang di KawanUPI!
 3. Notification
 4. History
 5. My Profile
-6. Setting
+# 6. Setting
         """)
 
         pilihan = input("\nPilih Opsi : ").strip()
@@ -168,11 +168,11 @@ Selamat Datang di KawanUPI!
         elif pilihan == "5":
             profile.fitur_profile()
 
-        elif pilihan == "6":
-            setting.currentUser = id_user
-            status_setting = setting.fitur_setting()
-            if status_setting == "logout":
-                sedang_login = False
+        # elif pilihan == "6":
+        #     setting.currentUser = id_user
+        #     status_setting = setting.fitur_setting()
+        #     if status_setting == "logout":
+        #         sedang_login = False
 
         else:
             print("Input tidak valid! Silakan pilih menu 1 sampai 6.")
