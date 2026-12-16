@@ -1,4 +1,5 @@
 import os
+from datetime import datetime 
 import pandas as pd
 import module.account as account
 import module.profile as profile
@@ -87,7 +88,6 @@ def proses_OpsiMatch():
         status_opsi = 99
 
 # buat kirim pesan saat match
-
 def KirimPesan_Match():
     global BisaKirimPesan
     if BisaKirimPesan:
@@ -95,6 +95,9 @@ def KirimPesan_Match():
         pengirim_aktif = account.currentUser.strip()
 
         message = input("Masukkan Pesan anda: \n")
+
+        # [BARU] Mengambil tanggal & jam saat pesan dikirim
+        waktu_sekarang = datetime.now().strftime("%d-%m-%Y %H:%M")
 
         # Cek apakah akhir file sudah memiliki baris baru (\n) tanpa menggunakan .seek()
         if os.path.exists(csvInteraksi) and os.path.getsize(csvInteraksi) > 0:
@@ -104,8 +107,8 @@ def KirimPesan_Match():
                     with open(csvInteraksi, mode="a", encoding="utf-8") as f_enter:
                         f_enter.write("\n")
 
-        # Menambahkan baris baru ke KawanUPI_Interaction.csv menggunakan pandas (kolom: Penerima, Pengirim, Pesan)
-        baris_baru = pd.DataFrame([[User_ID, pengirim_aktif, message]])
+        # [BARU] Menambahkan kolom waktu_sekarang (urutan: Penerima, Pengirim, Pesan, Waktu)
+        baris_baru = pd.DataFrame([[User_ID, pengirim_aktif, message, waktu_sekarang]])
         baris_baru.to_csv(csvInteraksi, mode="a", header=False, index=False, encoding="utf-8")
 
         print(f"Pesan berhasil dikirim ke {Nama} sebagai {pengirim_aktif}!")
@@ -122,14 +125,13 @@ def fitur_match():
     df_Match.columns = df_Match.columns.str.strip()
 
     # Ambil nama kolom secara dinamis dari header CSV
-    # ngambil 1 
     kolom_profil = list(df_Match.columns)
     kolom_id = kolom_profil[0]
     kolom_nama = kolom_profil[1]
     kolom_angkatan = kolom_profil[2]
     kolom_prodi = kolom_profil[3]
     kolom_biodata = kolom_profil[4]
-    kolom_kontak = kolom_profil[5]
+    kolom_kontak = kolom_kontak = kolom_profil[5]
 
     # dapetin akun saat ini dari module account.py
     akun_aktif = account.currentUser.strip()

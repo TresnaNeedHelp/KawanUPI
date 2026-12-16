@@ -1,4 +1,5 @@
 import os
+from datetime import datetime 
 import pandas as pd
 import module.account as account
 import module.profile as profile
@@ -71,6 +72,9 @@ def KirimPesan_Notif(daftar_pengirim, nomor_awal, nomor_akhir):
         input("Tekan Enter untuk melanjutkan...")
         return
 
+    # [BARU] Mengambil tanggal & jam saat pesan balasan dikirim
+    waktu_sekarang = datetime.now().strftime("%d-%m-%Y %H:%M")
+
     # Cek apakah akhir file sudah memiliki baris baru (\n)
     if os.path.exists(csvInteraksi) and os.path.getsize(csvInteraksi) > 0:
         with open(csvInteraksi, mode="r", encoding="utf-8") as f_cek:
@@ -79,8 +83,8 @@ def KirimPesan_Notif(daftar_pengirim, nomor_awal, nomor_akhir):
                 with open(csvInteraksi, mode="a", encoding="utf-8") as f_enter:
                     f_enter.write("\n")
 
-    # Menambahkan baris baru ke KawanUPI_Interaction.csv menggunakan pandas (kolom: Penerima, Pengirim, Pesan)
-    baris_baru = pd.DataFrame([[penerima_tujuan, account.currentUser.strip(), message]])
+    # [BARU] Menambahkan baris baru ke KawanUPI_Interaction.csv (kolom: Penerima, Pengirim, Pesan, Waktu)
+    baris_baru = pd.DataFrame([[penerima_tujuan, account.currentUser.strip(), message, waktu_sekarang]])
     baris_baru.to_csv(csvInteraksi, mode="a", header=False, index=False, encoding="utf-8")
 
     print(f"Pesan berhasil dikirim ke {penerima_tujuan}!")
@@ -220,15 +224,19 @@ def fitur_notification():
         kolom_penerima = kolom_interaksi[0]
         kolom_pengirim = kolom_interaksi[1]
         kolom_pesan = kolom_interaksi[2]
+        # [BARU] Ambil kolom Waktu jika tersedia di CSV
+        kolom_waktu = kolom_interaksi[3] if len(kolom_interaksi) > 3 else None
 
         kolom_profil = list(df_profil.columns)
         kolom_id = kolom_profil[0]
         kolom_nama = kolom_profil[1]
 
         akun_aktif = account.currentUser.strip()
-        hasil = df_interaksi[df_interaksi[kolom_penerima].str.strip() == akun_aktif][
-            [kolom_penerima, kolom_pengirim, kolom_pesan]
-        ]
+        kolom_ambil = [kolom_penerima, kolom_pengirim, kolom_pesan]
+        if kolom_waktu:
+            kolom_ambil.append(kolom_waktu)
+
+        hasil = df_interaksi[df_interaksi[kolom_penerima].str.strip() == akun_aktif][kolom_ambil]
 
         # Ubah hasil filter ke list
         semua_notif = hasil.to_dict(orient="records")
@@ -265,6 +273,8 @@ def fitur_notification():
             for nomor, row in enumerate(potongan_notif, start=indeks_awal + 1):
                 pengirim = row[kolom_pengirim].strip()
                 pesan_masuk = row[kolom_pesan].strip()
+                # [BARU] Ambil nilai waktu pesan masuk
+                waktu_pesan = row[kolom_waktu].strip() if kolom_waktu and row[kolom_waktu].strip() else "-"
 
                 cocok_profil = df_profil[df_profil[kolom_id].str.strip().str.lower() == pengirim.lower()]
                 daftar_cocok = cocok_profil.to_dict(orient="records")
@@ -276,6 +286,7 @@ def fitur_notification():
 
                 print(f"==================== PROFIL {nomor} ====================")
                 print(f"Nama     : {nama_pengirim}")
+                print(f"Waktu    : {waktu_pesan}")  # [BARU] Tampilkan tanggal & jam
                 print(f"Isi Pesan:")
                 print(f'"{pesan_masuk}"\n')
 

@@ -1,4 +1,5 @@
 import os
+from datetime import datetime 
 import pandas as pd
 import module.account as account
 import module.profile as profile
@@ -217,6 +218,9 @@ def KirimPesan(profil_tujuan):
         input("Tekan Enter untuk melanjutkan...")
         return
 
+    # [BARU] Mengambil tanggal & jam saat pesan dikirim
+    waktu_sekarang = datetime.now().strftime("%d-%m-%Y %H:%M")
+
     # Cek apakah akhir file sudah memiliki baris baru (\n) agar baris baru CSV tidak menempel di baris terakhir
     if os.path.exists(csvInteraksi) and os.path.getsize(csvInteraksi) > 0:
         with open(csvInteraksi, mode="r", encoding="utf-8") as f_cek:
@@ -225,10 +229,10 @@ def KirimPesan(profil_tujuan):
                 with open(csvInteraksi, mode="a", encoding="utf-8") as f_enter:
                     f_enter.write("\n")
 
-    # Membuat DataFrame 1 baris berisi data pesan yang akan disimpan
+    # [BARU] Membuat DataFrame 1 baris berisi data pesan + kolom Waktu
     baris_baru = pd.DataFrame(
-        [[penerima, pengirim_aktif, message]],
-        columns=["Penerima", "Pengirim", "Pesan"]
+        [[penerima, pengirim_aktif, message, waktu_sekarang]],
+        columns=["Penerima", "Pengirim", "Pesan", "Waktu"]
     )
 
     # Menentukan apakah header perlu ditulis (hanya jika file baru dibuat atau masih kosong)

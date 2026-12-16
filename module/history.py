@@ -216,15 +216,22 @@ def fitur_history():
         kolom_penerima = kolom_interaksi[0]
         kolom_pengirim = kolom_interaksi[1]
         kolom_pesan = kolom_interaksi[2]
+        # [BARU] Ambil kolom Waktu jika tersedia di CSV
+        kolom_waktu = kolom_interaksi[3] if len(kolom_interaksi) > 3 else None
 
         kolom_profil = list(df_Profile.columns)
         kolom_id = kolom_profil[0]
         kolom_nama = kolom_profil[1]
 
+        # [BARU] Sertakan kolom_waktu saat memfilter riwayat pesan terkirim
+        kolom_ambil = [kolom_penerima, kolom_pengirim, kolom_pesan]
+        if kolom_waktu:
+            kolom_ambil.append(kolom_waktu)
+
         # Ambil baris riwayat dengan Pengirim == akun_aktif
         hasil_riwayat = df_PesanTerkirim[
             df_PesanTerkirim[kolom_pengirim].str.strip() == akun_aktif
-        ][[kolom_penerima, kolom_pengirim, kolom_pesan]]
+        ][kolom_ambil]
 
         semua_riwayat = hasil_riwayat.to_dict(orient="records")
         total_data = len(semua_riwayat)
@@ -260,6 +267,8 @@ def fitur_history():
             for nomor, row in enumerate(potongan_riwayat, start=indeks_awal + 1):
                 id_penerima = row[kolom_penerima].strip()
                 isi_pesan = row[kolom_pesan].strip()
+                # [BARU] Ambil nilai waktu pesan terkirim
+                waktu_pesan = row[kolom_waktu].strip() if kolom_waktu and row[kolom_waktu].strip() else "-"
 
                 cocok_profil = df_Profile[df_Profile[kolom_id].str.strip().str.lower() == id_penerima.lower()]
 
@@ -273,6 +282,7 @@ def fitur_history():
 
                 print(f"==================== PROFIL {nomor} ====================")
                 print(f"Nama     : {nama_tampil}")
+                print(f"Waktu    : {waktu_pesan}")  # [BARU] Tampilkan tanggal & jam
                 print("Isi Pesan:")
                 print(f'"{isi_pesan}"\n')
 
