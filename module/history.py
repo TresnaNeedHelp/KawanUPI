@@ -66,24 +66,23 @@ def tampilan_header_riwayat():
 
 
 def pilihan_riwayat(total_data, ada_halaman_sebelumnya, ada_halaman_berikutnya):
-    # Menambahkan opsi (2) Tarik kembali pesan terkirim dan menyesuaikan nomor navigasi halaman
+    # Menampilkan opsi aksi yang tersedia pada halaman riwayat aktif
     print("\nPilihan Opsi")
     opsi_valid = []
 
     if total_data > 0:
         print("(1) Lihat detail profil seseorang di riwayat")
-        print("(2) Tarik kembali pesan terkirim")  # Opsi tarik kembali pesan terkirim
-        opsi_valid.extend(["1", "2"])  # Menambah "2" ke daftar opsi valid
+        opsi_valid.append("1")
 
     # Opsi navigasi halaman berikutnya hanya muncul jika masih ada data di halaman selanjutnya
     if ada_halaman_berikutnya:
-        print("(3) Lanjut (halaman berikutnya)")  # Nomor opsi diubah dari (2) menjadi (3)
-        opsi_valid.append("3")  
+        print("(2) Lanjut (halaman berikutnya)")
+        opsi_valid.append("2")
 
     # Opsi navigasi halaman sebelumnya hanya muncul jika bukan berada di halaman pertama
     if ada_halaman_sebelumnya:
-        print("(4) Kembali (halaman sebelumnya)")  # Nomor opsi diubah dari (3) menjadi (4)
-        opsi_valid.append("4")
+        print("(3) Kembali (halaman sebelumnya)")
+        opsi_valid.append("3")
 
     print("(99) Kembali ke menu awal\n")
     opsi_valid.append("99")
@@ -191,59 +190,6 @@ def LihatDetailProfil(daftar_penerima, df_Profile, nomor_awal, nomor_akhir):
             opsi_detail = CheckFailure_OpsiDetail()
 
 
-# Fitur tarik kembali pesan terkirim dan otomatis memperbarui status relasi (via CSV interaksi)
-def TarikPesan_History(semua_riwayat, df_PesanTerkirim, nomor_awal, nomor_akhir):
-    indeks_tujuan = CheckFailure_PilihanProfil(nomor_awal, nomor_akhir)
-    item_dipilih = semua_riwayat[indeks_tujuan]
-
-    kolom_interaksi = list(df_PesanTerkirim.columns)
-    kolom_penerima = kolom_interaksi[0]
-    kolom_pengirim = kolom_interaksi[1]
-    kolom_pesan = kolom_interaksi[2]
-
-    penerima_target = item_dipilih[kolom_penerima].strip()
-    pengirim_target = item_dipilih[kolom_pengirim].strip()
-    pesan_target = item_dipilih[kolom_pesan].strip()
-
-    print(f"\nPesan yang akan ditarik ke '{penerima_target}':")
-    print(f'"{pesan_target}"')
-
-    konfirmasi = input("Yakin ingin menarik kembali pesan ini? (y/n): ").strip().lower()
-    if konfirmasi != "y":
-        print("Penarikan pesan dibatalkan.")
-        input("Tekan Enter untuk melanjutkan...")
-        return
-
-    # Cari indeks baris yang cocok di DataFrame asli
-    cocok_indeks = df_PesanTerkirim[
-        (df_PesanTerkirim[kolom_pengirim].str.strip() == pengirim_target) &
-        (df_PesanTerkirim[kolom_penerima].str.strip() == penerima_target) &
-        (df_PesanTerkirim[kolom_pesan].str.strip() == pesan_target)
-    ].index
-
-    if len(cocok_indeks) == 0:
-        print("Data pesan tidak ditemukan di CSV.")
-        input("Tekan Enter untuk melanjutkan...")
-        return
-
-    # Tentukan kemunculan ke-berapa untuk pesan identik agar hanya 1 baris yang terhapus
-    posisi_ke = sum(
-        1 for item in semua_riwayat[:indeks_tujuan + 1]
-        if item[kolom_penerima].strip() == penerima_target
-        and item[kolom_pengirim].strip() == pengirim_target
-        and item[kolom_pesan].strip() == pesan_target
-    )
-
-    idx_dihapus = cocok_indeks[posisi_ke - 1] if posisi_ke <= len(cocok_indeks) else cocok_indeks[0]
-
-    # Hapus baris pesan dari CSV interaksi; relasi dua arah otomatis diperbarui saat cek_status_relasi dipanggil
-    df_terbaru = df_PesanTerkirim.drop(index=idx_dihapus).reset_index(drop=True)
-    df_terbaru.to_csv(csvPesanTerkirim, index=False, encoding="utf-8")
-
-    print("Pesan berhasil ditarik kembali. Daftar relasi akan menyesuaikan secara otomatis.")
-    input("Tekan Enter untuk melanjutkan...")
-
-
 # fitur history
 def fitur_history():
     global OpsiHistory
@@ -258,7 +204,7 @@ def fitur_history():
         # dapetin akun saat ini dari module account.py
         akun_aktif = account.currentUser.strip()
 
-        # Baca ulang data CSV terbaru agar pesan yang baru dikirim atau ditarik langsung terupdate
+        # Baca ulang data CSV terbaru agar pesan yang baru dikirim langsung muncul
         df_PesanTerkirim = pd.read_csv(csvPesanTerkirim, dtype=str).fillna("")
         df_PesanTerkirim.columns = df_PesanTerkirim.columns.str.strip()
 
@@ -270,15 +216,22 @@ def fitur_history():
         kolom_penerima = kolom_interaksi[0]
         kolom_pengirim = kolom_interaksi[1]
         kolom_pesan = kolom_interaksi[2]
+        # [BARU] Ambil kolom Waktu jika tersedia di CSV
+        kolom_waktu = kolom_interaksi[3] if len(kolom_interaksi) > 3 else None
 
         kolom_profil = list(df_Profile.columns)
         kolom_id = kolom_profil[0]
         kolom_nama = kolom_profil[1]
 
+        # [BARU] Sertakan kolom_waktu saat memfilter riwayat pesan terkirim
+        kolom_ambil = [kolom_penerima, kolom_pengirim, kolom_pesan]
+        if kolom_waktu:
+            kolom_ambil.append(kolom_waktu)
+
         # Ambil baris riwayat dengan Pengirim == akun_aktif
         hasil_riwayat = df_PesanTerkirim[
             df_PesanTerkirim[kolom_pengirim].str.strip() == akun_aktif
-        ][[kolom_penerima, kolom_pengirim, kolom_pesan]]
+        ][kolom_ambil]
 
         semua_riwayat = hasil_riwayat.to_dict(orient="records")
         total_data = len(semua_riwayat)
@@ -314,6 +267,8 @@ def fitur_history():
             for nomor, row in enumerate(potongan_riwayat, start=indeks_awal + 1):
                 id_penerima = row[kolom_penerima].strip()
                 isi_pesan = row[kolom_pesan].strip()
+                # [BARU] Ambil nilai waktu pesan terkirim
+                waktu_pesan = row[kolom_waktu].strip() if kolom_waktu and row[kolom_waktu].strip() else "-"
 
                 cocok_profil = df_Profile[df_Profile[kolom_id].str.strip().str.lower() == id_penerima.lower()]
 
@@ -327,6 +282,7 @@ def fitur_history():
 
                 print(f"==================== PROFIL {nomor} ====================")
                 print(f"Nama     : {nama_tampil}")
+                print(f"Waktu    : {waktu_pesan}")  # [BARU] Tampilkan tanggal & jam
                 print("Isi Pesan:")
                 print(f'"{isi_pesan}"\n')
 
@@ -344,11 +300,9 @@ def fitur_history():
 
         if OpsiHistory == "1":
             LihatDetailProfil(daftar_penerima, df_Profile, indeks_awal + 1, indeks_akhir)
-        elif OpsiHistory == "2":  # Menjalankan fitur tarik kembali pesan
-            TarikPesan_History(semua_riwayat, df_PesanTerkirim, indeks_awal + 1, indeks_akhir)
-        elif OpsiHistory == "3" and ada_halaman_berikutnya:  # Dari opsi "2" menjadi "3"
+        elif OpsiHistory == "2" and ada_halaman_berikutnya:
             indeks_awal += batas_per_halaman
-        elif OpsiHistory == "4" and ada_halaman_sebelumnya:  # Dari opsi "3" menjadi "4"
+        elif OpsiHistory == "3" and ada_halaman_sebelumnya:
             indeks_awal = max(0, indeks_awal - batas_per_halaman)
 
 

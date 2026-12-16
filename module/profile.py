@@ -2,16 +2,15 @@ import os
 import pandas as pd
 import module.account as account
 
-# Keperluan akses csv (relatif terhadap folder utama proyek)
-folderProyek = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-csvProfil = os.path.join(folderProyek, "data", "KawanUPI_Profile.csv")
-csvInteraksi = os.path.join(folderProyek, "data", "KawanUPI_Interaction.csv")
+# Keperluan akses csv 
+csvProfil = "./data/KawanUPI_Profile.csv"
+csvInteraksi = "./data/KawanUPI_Interaction.csv"
 
-
+# Membersihkan layar terminal
 def clear_screen():
     os.system('cls' if os.name == 'nt' else 'clear')
 
-
+# Membaca file KawanUPI_Interaction.csv dan memvalidasi ketersediaan isi serta kolomnya
 def _baca_data_interaksi():
     if not os.path.exists(csvInteraksi) or os.path.getsize(csvInteraksi) == 0:
         return None
@@ -25,10 +24,12 @@ def _baca_data_interaksi():
     return df_interaksi
 
 
+# Mengecek apakah dua user sudah saling berkirim pesan (relasi dua arah / mutual)
 def cek_status_relasi(user_pertama, user_kedua):
     user_a = str(user_pertama).strip().lower()
     user_b = str(user_kedua).strip().lower()
 
+    # Batalkan pengecekan jika input kosong atau membandingkan akun dengan dirinya sendiri
     if not user_a or not user_b or user_a == user_b:
         return False
 
@@ -36,9 +37,11 @@ def cek_status_relasi(user_pertama, user_kedua):
     if df_interaksi is None:
         return False
 
-    kolom_penerima = df_interaksi.columns[0]
-    kolom_pengirim = df_interaksi.columns[1]
-    kolom_pesan = df_interaksi.columns[2] if len(df_interaksi.columns) >= 3 else None
+    # Ambil nama kolom secara dinamis dari header CSV
+    kolom_interaksi = list(df_interaksi.columns)
+    kolom_penerima = kolom_interaksi[0]
+    kolom_pengirim = kolom_interaksi[1]
+    kolom_pesan = kolom_interaksi[2] if len(kolom_interaksi) >= 3 else None
 
     a_ke_b = False
     b_ke_a = False
@@ -58,12 +61,14 @@ def cek_status_relasi(user_pertama, user_kedua):
         if pengirim == user_b and penerima == user_a:
             b_ke_a = True
 
+        # Langsung kembalikan True jika kedua arah pesan sudah terpenuhi
         if a_ke_b and b_ke_a:
             return True
 
     return False
 
 
+# Mengambil daftar seluruh username yang sudah berelasi (saling berbalas pesan) dengan user aktif
 def ambil_daftar_relasi(username):
     user_aktif = str(username).strip()
     if not user_aktif:
@@ -73,8 +78,9 @@ def ambil_daftar_relasi(username):
     if df_interaksi is None:
         return []
 
-    kolom_penerima = df_interaksi.columns[0]
-    kolom_pengirim = df_interaksi.columns[1]
+    kolom_interaksi = list(df_interaksi.columns)
+    kolom_penerima = kolom_interaksi[0]
+    kolom_pengirim = kolom_interaksi[1]
 
     kandidat_map = {}
 
@@ -100,6 +106,7 @@ def ambil_daftar_relasi(username):
     return daftar_relasi
 
 
+# Menampilkan antarmuka header dan detail biodata profil pengguna aktif
 def tampilan_profile(username, nama, angkatan, prodi, kontak, biodata):
     print(rf"""
  _  __                     _   _ ___ ___ 
@@ -125,6 +132,7 @@ Biodata:
     """)
 
 
+# Menampilkan daftar pilihan menu pada halaman profil
 def pilihan_profile():
     print("""Pilihan Opsi
 (1) Update profile
@@ -133,6 +141,7 @@ def pilihan_profile():
 """)
 
 
+# Memvalidasi input pilihan menu profil agar hanya menerima angka 1, 2, atau 99
 def CheckFailure_OpsiProfile():
     input_valid = False
     pilihan = 0
@@ -153,6 +162,7 @@ def CheckFailure_OpsiProfile():
     return pilihan
 
 
+# Menampilkan daftar teman yang sudah berelasi beserta informasi kontak lengkapnya
 def tampilkan_daftar_relasi(username):
     clear_screen()
     print(rf"""
@@ -160,6 +170,7 @@ def tampilkan_daftar_relasi(username):
  | |/ /__ ___ __ ____ _ _ _| | | | _ \_ _|
  | ' </ _` \ V  V / _` | ' \ |_| |  _/| | 
  |_|\_\__,_|\_/\_/\__,_|_||_\___/|_| |___|
+     ___     _      _   _  
     | _ \___| |__ _| |_(_)___ _ _  ___    
     |   / -_) / _` |  _| / _ \ ' \(_-<    
     |_|_\___|_\__,_|\__|_\___/_||_/__/ 
@@ -173,30 +184,41 @@ Daftar Relasi
     if not relasi_list:
         print("Belum ada relasi (belum ada pengguna yang saling berkirim pesan dengan Anda).")
     else:
+        # Baca data profil mahasiswa dari CSV
         df_profil = pd.read_csv(csvProfil, dtype=str).fillna("")
         df_profil.columns = df_profil.columns.str.strip()
-        kolom_id = df_profil.columns[0]
+
+        # Ambil nama kolom secara dinamis dari header CSV
+        kolom_profil = list(df_profil.columns)
+        kolom_id = kolom_profil[0]
+        kolom_nama = kolom_profil[1]
+        kolom_angkatan = kolom_profil[2]
+        kolom_prodi = kolom_profil[3]
+        kolom_kontak = kolom_profil[5]
 
         print(f"Total Relasi: {len(relasi_list)}\n")
 
         # Loop menampilkan setiap akun yang berstatus relasi tanpa menampilkan User_ID
         for nomor, rekan in enumerate(relasi_list, start=1):
             cocok = df_profil[df_profil[kolom_id].str.strip().str.lower() == rekan.strip().lower()]
+            # Konversi hasil filter ke list dictionary agar mudah diakses per baris
+            daftar_cocok = cocok.to_dict(orient="records")
 
-            if not cocok.empty:
-                baris = cocok.iloc[0]
-                nama_rekan = str(baris.iloc[1]).strip() if len(baris) > 1 and str(baris.iloc[1]).strip() else "Pengguna KawanUPI"
-                angkatan_rekan = str(baris.iloc[2]).strip() if len(baris) > 2 else "-"
-                prodi_rekan = str(baris.iloc[3]).strip() if len(baris) > 3 else "-"
-                kontak_rekan = str(baris.iloc[5]).strip() if len(baris) > 5 else "-"
+            # Ambil detail profil rekan jika ditemukan di CSV, atau gunakan nilai default
+            if len(daftar_cocok) > 0:
+                baris = daftar_cocok[0]
+                nama_rekan = baris[kolom_nama].strip() if baris[kolom_nama].strip() else "Pengguna KawanUPI"
+                angkatan_rekan = baris[kolom_angkatan].strip() if baris[kolom_angkatan].strip() else "-"
+                prodi_rekan = baris[kolom_prodi].strip() if baris[kolom_prodi].strip() else "-"
+                kontak_rekan = baris[kolom_kontak].strip() if baris[kolom_kontak].strip() else "-"
             else:
                 nama_rekan = "Pengguna KawanUPI"
                 angkatan_rekan = "-"
                 prodi_rekan = "-"
                 kontak_rekan = "-"
 
-            print(f"{nomor}. {nama_rekan}  [RELASI]")
-            print(f"   Status   : Relasi (Saling kirim pesan)")
+            print(f"{nomor}. {nama_rekan}")
+            print(f"   Status   : Relasi")
             print(f"   Angkatan : {angkatan_rekan}")
             print(f"   Prodi    : {prodi_rekan}")
             print(f"   Kontak   : {kontak_rekan}")
@@ -205,18 +227,19 @@ Daftar Relasi
     input("\nTekan Enter untuk kembali ke halaman profil...")
 
 
+# Memperbarui data biodata dan kontak pengguna aktif lalu menyimpannya ke KawanUPI_Profile.csv
 def update_profile(username):
     clear_screen()
     print(rf"""
- _  __                     _   _ ___ ___ 
-| |/ /__ ___ __ ____ _ _ _| | | | _ \_ _|
-| ' </ _` \ V  V / _` | ' \ |_| |  _/| | 
-|_|\_\__,_|\_/\_/\__,_|_||_\___/|_| |___|
-  _   _          _      _         ___          __ _ _     
- | | | |_ __  __| |__ _| |_ ___  | _ \_ _ ___ / _(_) |___ 
- | |_| | '_ \/ _` / _` |  _/ -_) |  _/ '_/ _ \  _| | / -_)
-  \___/| .__/\__,_\__,_|\__\___| |_| |_| \___/_| |_|_\___|
-       |_|                                                
+             _  __                     _   _ ___ ___ 
+            | |/ /__ ___ __ ____ _ _ _| | | | _ \_ _|
+            | ' </ _` \ V  V / _` | ' \ |_| |  _/| | 
+            |_|\_\__,_|\_/\_/\__,_|_||_\___/|_| |___|
+     _   _          _      _         ___          __ _ _     
+    | | | |_ __  __| |__ _| |_ ___  | _ \_ _ ___ / _(_) |___ 
+    | |_| | '_ \/ _` / _` |  _/ -_) |  _/ '_/ _ \  _| | / -_)
+     \___/| .__/\__,_\__,_|\__\___| |_| |_| \___/_| |_|_\___|
+        |_|                                                
 
 Update Profil untuk Akun '{username}'
 ====================================================================
@@ -270,7 +293,7 @@ Update Profil untuk Akun '{username}'
     biodata = ""
     # Loop validasi terus berjalan hingga user mengisi biodata singkat
     while biodata == "":
-        biodata = input("\nBiodata singkat (akhiri dengan Enter) : ").strip()
+        biodata = input("\nBiodata (akhiri dengan Enter) : ").strip()
         if biodata == "":
             print("Biodata tidak boleh kosong!")
 
@@ -282,33 +305,44 @@ Update Profil untuk Akun '{username}'
         if kontak == "":
             print("Kontak tidak boleh kosong!")
 
-    # Baca CSV profil, perbarui baris milik user aktif, lalu simpan kembali dengan pandas
-    df_profile = pd.read_csv(csvProfil, dtype=str)
+    # Baca CSV profil, perbarui baris milik user aktif
+    df_profile = pd.read_csv(csvProfil, dtype=str).fillna("")
     df_profile.columns = df_profile.columns.str.strip()
 
-    mask_user = df_profile.iloc[:, 0].str.strip() == username.strip()
+    # Ambil nama kolom secara dinamis dari header CSV
+    kolom_csv = list(df_profile.columns)
+    kolom_id = kolom_csv[0]
+    kolom_nama = kolom_csv[1]
+    kolom_angkatan = kolom_csv[2]
+    kolom_prodi = kolom_csv[3]
+    kolom_biodata = kolom_csv[4]
+    kolom_kontak = kolom_csv[5]
 
-    if mask_user.any():
-        idx = df_profile[mask_user].index[0]
-        df_profile.iloc[idx, 1] = nama_display
-        df_profile.iloc[idx, 2] = angkatan
-        df_profile.iloc[idx, 3] = prodi
-        df_profile.iloc[idx, 4] = biodata
-        df_profile.iloc[idx, 5] = kontak
+    # Cari baris yang sesuai dengan username akun yang sedang aktif
+    mask_user = df_profile[kolom_id].str.strip() == username.strip()
+
+    # Timpa data lama jika user sudah punya profil, atau tambahkan baris baru jika belum ada
+    if len(df_profile[mask_user]) > 0:
+        df_profile.loc[mask_user, kolom_nama] = nama_display
+        df_profile.loc[mask_user, kolom_angkatan] = angkatan
+        df_profile.loc[mask_user, kolom_prodi] = prodi
+        df_profile.loc[mask_user, kolom_biodata] = biodata
+        df_profile.loc[mask_user, kolom_kontak] = kontak
     else:
-        kolom_csv = list(df_profile.columns)
         baris_baru = pd.DataFrame(
             [[username, nama_display, angkatan, prodi, biodata, kontak]],
             columns=kolom_csv
         )
         df_profile = pd.concat([df_profile, baris_baru], ignore_index=True)
 
+    # Simpan kembali seluruh perubahan DataFrame ke KawanUPI_Profile.csv
     df_profile.to_csv(csvProfil, index=False, encoding="utf-8")
 
     print("\nProfil berhasil diperbarui!")
     input("Tekan Enter untuk kembali melihat profil...")
 
 
+# Fungsi utama untuk menjalankan alur fitur profil pengguna
 def fitur_profile():
     opsi_profile = 0
 
@@ -316,27 +350,41 @@ def fitur_profile():
     while opsi_profile != 99:
         clear_screen()
 
+        # Ambil username aktif dan baca data profil terbaru dari CSV
         akun_aktif = account.currentUser.strip()
-        df_profile = pd.read_csv(csvProfil, dtype=str)
+        df_profile = pd.read_csv(csvProfil, dtype=str).fillna("")
         df_profile.columns = df_profile.columns.str.strip()
 
-        data_user = df_profile[df_profile.iloc[:, 0].str.strip() == akun_aktif]
+        kolom_csv = list(df_profile.columns)
+        kolom_id = kolom_csv[0]
+        kolom_nama = kolom_csv[1]
+        kolom_angkatan = kolom_csv[2]
+        kolom_prodi = kolom_csv[3]
+        kolom_biodata = kolom_csv[4]
+        kolom_kontak = kolom_csv[5]
 
-        if data_user.empty:
+        # Filter data profil milik akun yang sedang login lalu ubah ke list dictionary
+        data_user = df_profile[df_profile[kolom_id].str.strip() == akun_aktif]
+        daftar_user = data_user.to_dict(orient="records")
+
+        # Tampilkan tanda "-" jika profil belum diisi, atau muat nilai profil yang tersimpan
+        if len(daftar_user) == 0:
             print(f"Data profil untuk '{akun_aktif}' belum ditemukan.")
             nama = "-"
             angkatan = "-"
             prodi = "-"
             biodata = "-"
             kontak = "-"
+        # jika isi list dari "daftar user" tidak sama dengan 0
         else:
-            row = data_user.iloc[0]
-            nama = str(row.iloc[1]).strip()
-            angkatan = str(row.iloc[2]).strip()
-            prodi = str(row.iloc[3]).strip()
-            biodata = str(row.iloc[4]).strip()
-            kontak = str(row.iloc[5]).strip()
+            row = daftar_user[0]
+            nama = row[kolom_nama].strip() if row[kolom_nama].strip() else "-"
+            angkatan = row[kolom_angkatan].strip() if row[kolom_angkatan].strip() else "-"
+            prodi = row[kolom_prodi].strip() if row[kolom_prodi].strip() else "-"
+            biodata = row[kolom_biodata].strip() if row[kolom_biodata].strip() else "-"
+            kontak = row[kolom_kontak].strip() if row[kolom_kontak].strip() else "-"
 
+        # Tampilkan halaman profil dan proses pilihan menu dari user
         tampilan_profile(akun_aktif, nama, angkatan, prodi, kontak, biodata)
         pilihan_profile()
         opsi_profile = CheckFailure_OpsiProfile()
@@ -347,5 +395,6 @@ def fitur_profile():
             tampilkan_daftar_relasi(akun_aktif)
 
 
+# Pastikan fungsi tidak otomatis berjalan saat modul di-import oleh file lain
 if __name__ == "__main__":
     fitur_profile()

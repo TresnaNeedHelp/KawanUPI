@@ -4,7 +4,7 @@ import pandas as pd
 # Import semua fitur dari folder module
 import module.account as account
 import module.matching as matching
-import module.search as search
+import module.find as find
 import module.notification as notification
 import module.history as history
 import module.profile as profile
@@ -13,7 +13,6 @@ import module.setting as setting
 
 def clear_screen():
     os.system('cls' if os.name == 'nt' else 'clear')
-
 
 def cek_dan_lengkapi_profile(username):
     csv_profile = "./data/KawanUPI_Profile.csv"
@@ -91,7 +90,7 @@ Silakan lengkapi profil Anda terlebih dahulu sebelum masuk ke menu utama!
     biodata = ""
     # Loop validasi terus berjalan hingga user mengisi biodata singkat
     while biodata == "":
-        biodata = input("\nBiodata singkat (akhiri dengan Enter) : ").strip()
+        biodata = input("\nBiodata (akhiri dengan Enter) : ").strip()
         if biodata == "":
             print("Biodata tidak boleh kosong!")
 
@@ -139,6 +138,7 @@ def main_menu(id_user):
 
             Akun saat ini: {id_user}
 
+Selamat Datang di KawanUPI!
 1. Match (For You)
 2. Find
 3. Notification
@@ -147,15 +147,15 @@ def main_menu(id_user):
 6. Setting
         """)
 
-        pilihan = input("\nSelect a menu : ").strip()
+        pilihan = input("\nPilih Opsi : ").strip()
 
         if pilihan == "1":
             matching.currentPengirim = id_user
             matching.fitur_match()
 
         elif pilihan == "2":
-            search.currentUser = id_user
-            search.fitur_search()
+            find.currentUser = id_user
+            find.fitur_find()
 
         elif pilihan == "3":
             notification.currentAccount = id_user
@@ -193,13 +193,13 @@ def start_app():
         | |\  \ (_| |\ V  V / (_| | | | | |_| | |    _| |_ 
         \_| \_/\__,_| \_/\_/ \__,_|_| |_|\___/\_|    \___/ 
 
-                        FIND YOUR PARTNER                                          
+                            CARI KAWAN                                          
         """)
-        print("1. Login")
-        print("2. Register")
-        print("3. Exit")
+        print("(1) Masuk")
+        print("(2) Daftar")
+        print("(3) Keluar aplikasi")
 
-        select = input("\nSelect a menu : ").strip()
+        select = input("\nPilih salah satu menu : ").strip()
 
         if select == "1":
             id_user = account.fitur_login()
@@ -230,4 +230,8 @@ def start_app():
 
 
 if __name__ == "__main__":
-    start_app()
+    try:
+        start_app()  # Ganti dengan nama fungsi utama KawanUPI milikmu
+    except KeyboardInterrupt:
+        print("\nAplikasi ditutup paksa.") 
+        # antisipasi CTRL+C

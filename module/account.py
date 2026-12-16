@@ -1,14 +1,17 @@
 import os
 import pandas as pd
+import pwinput# library buat nutup password jadi *
 
+# keperluan akses csv
 file_account = "./data/KawanUPI_Account.csv"
+# untuk set akun saat ini
 currentUser = ""
 
-
+# bersihin layar
 def clear_screen():
     os.system('cls' if os.name == 'nt' else 'clear')
 
-
+# tampilan register
 def tampilan_register():
     print(r"""
  _  __                     _   _ ___ ___ 
@@ -23,10 +26,11 @@ def tampilan_register():
 Catatan:
 - Username akan otomatis disimpan dalam huruf kecil.
 - Password bersifat case-sensitive (huruf besar/kecil berpengaruh).
+- Jangan konfirmasi kata sandi jika ingin ke menu awal
 ============================================
     """)
 
-
+# tampilian login
 def tampilan_login():
     print(r"""
  _  __                     _   _ ___ ___ 
@@ -39,8 +43,13 @@ def tampilan_login():
                   |___/                  
     """)
 
+def tanya_ulang():
+    """Return True kalau user mengetik 99 (ingin kembali ke menu awal)."""
+    pilihan = input("Tekan Enter untuk coba lagi atau ketik 99 untuk ke menu awal : ").strip()
+    return pilihan == "99"
 
 def fitur_register():
+
     data_account = pd.read_csv(file_account, dtype=str)
     data_account.columns = data_account.columns.str.strip()
 
@@ -51,21 +60,27 @@ def fitur_register():
         clear_screen()
         tampilan_register()
 
-        username = input("Username         : ").strip().lower()
-        password = input("Password         : ").strip()
-        confirmPassword = input("Confirm Password : ").strip()
+        username = input("Masukkan Nama Akun Anda : ").strip().lower()
+        password = pwinput.pwinput("Masukkan Kata Sandi     : ", mask="*").strip()
+        confirmPassword = pwinput.pwinput("Konfirmasi Kata Sandi   : ", mask="*").strip()
+
+        pesan_error = None
 
         if username == "" or password == "":
-            print("\nRequired to fill username and password!")
-            input("Tekan Enter untuk input ulang...")
+            pesan_error = "Anda harus mengisi username dan kata sandi!"
         elif username in data_account["username"].str.strip().str.lower().values:
-            print("\nUsername has been used!")
-            input("Tekan Enter untuk input ulang...")
+            pesan_error = "Nama Akun Sudah Terpakai!"
+        elif len(password) < 8:
+            pesan_error = "Kata Sandi minimal 8 karakter!"
         elif password != confirmPassword:
-            print("\nConfirm password does not match!")
-            input("Tekan Enter untuk input ulang...")
+            pesan_error = "Konfirmasi Kata Sandi Tidak Cocok!"
         else:
             register_berhasil = True
+
+        if pesan_error:
+            print("\n" + pesan_error)
+            if tanya_ulang():
+                return None  # kembali ke menu awal
 
     # Cek apakah akhir file sudah memiliki baris baru (\n) tanpa menggunakan .seek()
     if os.path.exists(file_account) and os.path.getsize(file_account) > 0:
@@ -80,14 +95,15 @@ def fitur_register():
     new_account.to_csv(file_account, mode="a", header=False, index=False, encoding="utf-8")
 
     print(f"\nRegister successful! Username terdaftar sebagai '{username}'.")
-    print("Please Login...")
-    input("Tekan Enter untuk melanjutkan ke halaman Login...")
+    print("Mohon masukkan akun...")
+    input("Tekan Enter untuk melanjutkan ke halaman Masuk...")
 
     # Alihkan user langsung ke fitur login setelah register berhasil
     return fitur_login()
 
-
+# fitur login
 def fitur_login():
+    #ngambil user saat ini
     global currentUser
 
     data_account = pd.read_csv(file_account, dtype=str)
@@ -101,9 +117,9 @@ def fitur_login():
         tampilan_login()
 
         username = input("Username : ").strip().lower()
-        password = input("Password : ").strip()
+        password = pwinput.pwinput("Password : ", mask="*").strip()
 
-        # Mengecek kecocokan username (huruf kecil) dan password di CSV
+        # Mengecek kecocokan username (username diubah ke huruf kecil dulu) dan password di CSV
         account = data_account[
             (data_account["username"].str.strip().str.lower() == username) &
             (data_account["password"].str.strip() == password)
@@ -117,6 +133,7 @@ def fitur_login():
             input("Tekan Enter untuk masuk ke menu utama...")
         else:
             print("\nIncorrect Username or password! Please try again.")
-            input("Tekan Enter untuk input ulang...")
+            if tanya_ulang():
+                return None  # kembali ke menu awal
 
     return currentUser
