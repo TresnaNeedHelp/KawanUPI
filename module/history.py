@@ -1,23 +1,21 @@
 import os
 import pandas as pd
 import module.account as account
-# keperluan akses dari file utama
-currentAccount = account.currentUser
+import module.profile as profile
 
 # keperluan akses csv
 csvPesanTerkirim = "./data/KawanUPI_Interaction.csv"
 csvProfile = "./data/KawanUPI_Profile.csv"
-
-df_PesanTerkirim = pd.read_csv(csvPesanTerkirim, dtype=str)
-df_Profile = pd.read_csv(csvProfile, dtype=str)
-
-OpsiHistory = 0
+# keperluan input
+OpsiHistory = ""
 
 
+# buat bersihin layar
 def clear_screen():
     os.system('cls' if os.name == 'nt' else 'clear')
 
 
+# tampilan detail profil
 def tampilan_detailProfil(Nama, Angkatan, Prodi, Kontak, Biodata):
     print(rf"""
   _  __                     _   _ ___ ___ 
@@ -29,18 +27,21 @@ def tampilan_detailProfil(Nama, Angkatan, Prodi, Kontak, Biodata):
        |_||_|_/__/\__\___/_|  \_, |       
                               |__/                     
                                                 
-{Nama}
-============================================
-Angkatan: {Angkatan}
-Prodi: {Prodi}
-Kontak: {Kontak}
 
-Biodata:
+===========================================
+Nama     : {Nama}
+Angkatan : {Angkatan}
+Prodi    : {Prodi}
+Kontak   : {Kontak}
+
+Biodata  :
 {Biodata}
+===========================================
 
 """)
 
 
+# tampilan opsi saat tampilan detail profil
 def pilihan_detailProfil():
     print("""
 Pilihan Opsi
@@ -48,6 +49,7 @@ Pilihan Opsi
 """)
 
 
+# tampilan header
 def tampilan_header_riwayat():
     print(rf"""
   _  __                     _   _ ___ ___ 
@@ -59,145 +61,295 @@ def tampilan_header_riwayat():
        |_||_|_/__/\__\___/_|  \_, |       
                               |__/                     
 
-Riwayat Pesan Terkirim:
+===========================================
 """)
 
 
-def pilihan_riwayat():
-    print("""
-Pilihan Opsi
-(1) Lihat detail profil seseorang di riwayat
-(99) Kembali ke menu awal
-""")
+def pilihan_riwayat(total_data, ada_halaman_sebelumnya, ada_halaman_berikutnya):
+    # Menambahkan opsi (2) Tarik kembali pesan terkirim dan menyesuaikan nomor navigasi halaman
+    print("\nPilihan Opsi")
+    opsi_valid = []
+
+    if total_data > 0:
+        print("(1) Lihat detail profil seseorang di riwayat")
+        print("(2) Tarik kembali pesan terkirim")  # Opsi tarik kembali pesan terkirim
+        opsi_valid.extend(["1", "2"])  # Menambah "2" ke daftar opsi valid
+
+    # Opsi navigasi halaman berikutnya hanya muncul jika masih ada data di halaman selanjutnya
+    if ada_halaman_berikutnya:
+        print("(3) Lanjut (halaman berikutnya)")  # Nomor opsi diubah dari (2) menjadi (3)
+        opsi_valid.append("3")  
+
+    # Opsi navigasi halaman sebelumnya hanya muncul jika bukan berada di halaman pertama
+    if ada_halaman_sebelumnya:
+        print("(4) Kembali (halaman sebelumnya)")  # Nomor opsi diubah dari (3) menjadi (4)
+        opsi_valid.append("4")
+
+    print("(99) Kembali ke menu awal\n")
+    opsi_valid.append("99")
+
+    return opsi_valid
 
 
-def CheckFailure_OpsiHistory():
-    input_valid = False
-    pilihan = 0
+# cek input apakah valid atau tidak (opsi dinamis mengikuti halaman aktif)
+def CheckFailure_OpsiHistory(opsi_valid):
+    daftar_opsi_teks = ", ".join(opsi_valid)
+    pilihan = ""
 
-    # Loop validasi terus berjalan selama input pengguna belum valid (bukan 1 atau 99)
-    while not input_valid:
-        input_opsiHistory = input("Masukkan Pilihan Anda: ").strip()
+    # Loop validasi terus berjalan selama input tidak sesuai opsi halaman yang tersedia
+    while pilihan not in opsi_valid:
+        pilihan = input("Masukkan Pilihan Anda : ").strip()
 
-        if input_opsiHistory.isdigit():
-            pilihan = int(input_opsiHistory)
-            if pilihan in (1, 99):
-                input_valid = True
-            else:
-                print("Tidak ada opsi tersebut. Silakan pilih 1 atau 99.")
-        else:
-            print("Input tidak valid! Harap masukkan angka (1 atau 99).")
+        if pilihan not in opsi_valid:
+            print(f"Error: Input tidak valid! Pilih {daftar_opsi_teks}.")
 
     return pilihan
 
 
+# Validasi pemilihan nomor urut profil yang tampil pada halaman aktif saat ini
+def CheckFailure_PilihanProfil(nomor_awal, nomor_akhir):
+    pilihan = ""
+
+    # Loop validasi terus berjalan hingga user memilih nomor urut profil yang tampil di halaman saat ini
+    while not pilihan.isdigit() or int(pilihan) < nomor_awal or int(pilihan) > nomor_akhir:
+        pilihan = input(
+            f"Pilih nomor profil tujuan ({nomor_awal} - {nomor_akhir}): "
+        ).strip()
+
+        if not pilihan.isdigit():
+            print("Error: Masukkan nomor berupa angka.")
+        elif int(pilihan) < nomor_awal or int(pilihan) > nomor_akhir:
+            print(f"Error: Pilih nomor {nomor_awal} sampai {nomor_akhir}.")
+
+    # Mengembalikan indeks list (dikurangi 1 karena nomor tampilan dimulai dari 1)
+    return int(pilihan) - 1
+
+
+# cek input apakah valid atau tidak. (dipakai setelah opsi melihat detail profil di menu history)
 def CheckFailure_OpsiDetail():
     input_valid = False
     pilihan = 0
 
     # Loop validasi terus berjalan hingga user memasukkan angka 99 untuk kembali
     while not input_valid:
-        input_opsiHistory = input("Masukkan Pilihan Anda: ").strip()
+        input_opsiHistory = input("Masukkan Pilihan Anda : ").strip()
 
         if input_opsiHistory.isdigit():
             pilihan = int(input_opsiHistory)
             if pilihan == 99:
                 input_valid = True
             else:
-                print("Tidak ada opsi tersebut. Silakan pilih 99 untuk kembali.")
+                print("Error: Tidak ada opsi tersebut. Silakan pilih 99 untuk kembali.")
         else:
-            print("Input tidak valid! Harap masukkan angka 99.")
+            print("Error: Input tidak valid! Harap masukkan angka 99.")
 
     return pilihan
 
 
-def LihatDetailProfil(daftar_penerima):
-    jumlah_riwayat = len(daftar_penerima)
-    urutan_valid = False
-    indeks_tujuan = 0
-
-    # Loop validasi terus berjalan hingga user memilih nomor urut penerima yang sesuai daftar riwayat
-    while not urutan_valid:
-        raw_urutan = input(f"Pilih nomor urut profil yang ingin dilihat (1 - {jumlah_riwayat}): ").strip()
-
-        if raw_urutan.isdigit():
-            nomor = int(raw_urutan)
-            if 1 <= nomor <= jumlah_riwayat:
-                indeks_tujuan = nomor - 1
-                urutan_valid = True
-            else:
-                print(f"Nomor urut harus antara 1 sampai {jumlah_riwayat}!")
-        else:
-            print("Input tidak valid! Masukkan angka sesuai nomor urut.")
-
+# fitur lihat detail profil
+def LihatDetailProfil(daftar_penerima, df_Profile, nomor_awal, nomor_akhir):
+    indeks_tujuan = CheckFailure_PilihanProfil(nomor_awal, nomor_akhir)
     id_tujuan = daftar_penerima[indeks_tujuan]
+    akun_aktif = account.currentUser.strip()
 
-    # Mengambil 1 baris biodata dari df_Profile sesuai User_ID penerima yang dipilih
-    data_profil = df_Profile[df_Profile["User_ID"].str.strip() == id_tujuan]
+    # Ambil nama kolom secara dinamis dari header CSV agar tidak memakai iloc
+    kolom_profil = list(df_Profile.columns)
+    kolom_id = kolom_profil[0]
+    kolom_nama = kolom_profil[1]
+    kolom_angkatan = kolom_profil[2]
+    kolom_prodi = kolom_profil[3]
+    kolom_biodata = kolom_profil[4]
+    kolom_kontak = kolom_profil[5]
 
-    if data_profil.empty:
+    data_profil = df_Profile[df_Profile[kolom_id].str.strip().str.lower() == id_tujuan.lower()]
+    daftar_cocok = data_profil.to_dict(orient="records")
+
+    if len(daftar_cocok) == 0:
         print(f"Data profil untuk ID '{id_tujuan}' tidak ditemukan di KawanUPI_Profile.csv.")
         input("Tekan Enter untuk kembali...")
     else:
-        User_ID, Nama, Angkatan, Prodi, Biodata, Kontak = data_profil.iloc[0]
+        baris = daftar_cocok[0]
+        Nama = baris[kolom_nama].strip() if baris[kolom_nama].strip() else id_tujuan
+        Angkatan = baris[kolom_angkatan].strip() if baris[kolom_angkatan].strip() else "-"
+        Prodi = baris[kolom_prodi].strip() if baris[kolom_prodi].strip() else "-"
+        Biodata = baris[kolom_biodata].strip() if baris[kolom_biodata].strip() else "-"
+        Kontak = baris[kolom_kontak].strip() if baris[kolom_kontak].strip() else "-"
+
+        # Cek status relasi dua arah menggunakan fungsi dari module.profile
+        if profile.cek_status_relasi(akun_aktif, id_tujuan):
+            kontak_tampil = Kontak
+        else:
+            kontak_tampil = "[Tersembunyi - Saling kirim pesan untuk melihat kontak]"
+
         opsi_detail = 0
 
         # Loop tampilan detail profil terus berjalan hingga user memilih 99 untuk kembali ke riwayat
         while opsi_detail != 99:
             clear_screen()
-            tampilan_detailProfil(Nama, Angkatan, Prodi, Kontak, Biodata)
+            tampilan_detailProfil(Nama, Angkatan, Prodi, kontak_tampil, Biodata)
             pilihan_detailProfil()
             opsi_detail = CheckFailure_OpsiDetail()
 
 
+# Fitur tarik kembali pesan terkirim dan otomatis memperbarui status relasi (via CSV interaksi)
+def TarikPesan_History(semua_riwayat, df_PesanTerkirim, nomor_awal, nomor_akhir):
+    indeks_tujuan = CheckFailure_PilihanProfil(nomor_awal, nomor_akhir)
+    item_dipilih = semua_riwayat[indeks_tujuan]
+
+    kolom_interaksi = list(df_PesanTerkirim.columns)
+    kolom_penerima = kolom_interaksi[0]
+    kolom_pengirim = kolom_interaksi[1]
+    kolom_pesan = kolom_interaksi[2]
+
+    penerima_target = item_dipilih[kolom_penerima].strip()
+    pengirim_target = item_dipilih[kolom_pengirim].strip()
+    pesan_target = item_dipilih[kolom_pesan].strip()
+
+    print(f"\nPesan yang akan ditarik ke '{penerima_target}':")
+    print(f'"{pesan_target}"')
+
+    konfirmasi = input("Yakin ingin menarik kembali pesan ini? (y/n): ").strip().lower()
+    if konfirmasi != "y":
+        print("Penarikan pesan dibatalkan.")
+        input("Tekan Enter untuk melanjutkan...")
+        return
+
+    # Cari indeks baris yang cocok di DataFrame asli
+    cocok_indeks = df_PesanTerkirim[
+        (df_PesanTerkirim[kolom_pengirim].str.strip() == pengirim_target) &
+        (df_PesanTerkirim[kolom_penerima].str.strip() == penerima_target) &
+        (df_PesanTerkirim[kolom_pesan].str.strip() == pesan_target)
+    ].index
+
+    if len(cocok_indeks) == 0:
+        print("Data pesan tidak ditemukan di CSV.")
+        input("Tekan Enter untuk melanjutkan...")
+        return
+
+    # Tentukan kemunculan ke-berapa untuk pesan identik agar hanya 1 baris yang terhapus
+    posisi_ke = sum(
+        1 for item in semua_riwayat[:indeks_tujuan + 1]
+        if item[kolom_penerima].strip() == penerima_target
+        and item[kolom_pengirim].strip() == pengirim_target
+        and item[kolom_pesan].strip() == pesan_target
+    )
+
+    idx_dihapus = cocok_indeks[posisi_ke - 1] if posisi_ke <= len(cocok_indeks) else cocok_indeks[0]
+
+    # Hapus baris pesan dari CSV interaksi; relasi dua arah otomatis diperbarui saat cek_status_relasi dipanggil
+    df_terbaru = df_PesanTerkirim.drop(index=idx_dihapus).reset_index(drop=True)
+    df_terbaru.to_csv(csvPesanTerkirim, index=False, encoding="utf-8")
+
+    print("Pesan berhasil ditarik kembali. Daftar relasi akan menyesuaikan secara otomatis.")
+    input("Tekan Enter untuk melanjutkan...")
+
+
+# fitur history
 def fitur_history():
-    global OpsiHistory, df_PesanTerkirim, df_Profile
-    OpsiHistory = 0
+    global OpsiHistory
+    OpsiHistory = ""
+    indeks_awal = 0
+    batas_per_halaman = 5
 
     # Loop utama riwayat pesan terus berjalan hingga user memilih opsi 99 (kembali ke menu awal)
-    while OpsiHistory != 99:
+    while OpsiHistory != "99":
         clear_screen()
 
-        # Baca ulang data CSV terbaru agar pesan yang baru dikirim langsung muncul
-        df_PesanTerkirim = pd.read_csv(csvPesanTerkirim, dtype=str)
+        # dapetin akun saat ini dari module account.py
+        akun_aktif = account.currentUser.strip()
+
+        # Baca ulang data CSV terbaru agar pesan yang baru dikirim atau ditarik langsung terupdate
+        df_PesanTerkirim = pd.read_csv(csvPesanTerkirim, dtype=str).fillna("")
         df_PesanTerkirim.columns = df_PesanTerkirim.columns.str.strip()
 
-        df_Profile = pd.read_csv(csvProfile, dtype=str)
+        df_Profile = pd.read_csv(csvProfile, dtype=str).fillna("")
         df_Profile.columns = df_Profile.columns.str.strip()
 
-        # Ambil baris riwayat dengan Pengirim == currentAccount
-        hasil_riwayat = df_PesanTerkirim[
-            df_PesanTerkirim["Pengirim"].str.strip() == currentAccount
-        ][["Penerima", "Pengirim", "Pesan"]]
+        # Ambil nama kolom secara dinamis dari header CSV
+        kolom_interaksi = list(df_PesanTerkirim.columns)
+        kolom_penerima = kolom_interaksi[0]
+        kolom_pengirim = kolom_interaksi[1]
+        kolom_pesan = kolom_interaksi[2]
 
-        # 1. Bagian Header
+        kolom_profil = list(df_Profile.columns)
+        kolom_id = kolom_profil[0]
+        kolom_nama = kolom_profil[1]
+
+        # Ambil baris riwayat dengan Pengirim == akun_aktif
+        hasil_riwayat = df_PesanTerkirim[
+            df_PesanTerkirim[kolom_pengirim].str.strip() == akun_aktif
+        ][[kolom_penerima, kolom_pengirim, kolom_pesan]]
+
+        semua_riwayat = hasil_riwayat.to_dict(orient="records")
+        total_data = len(semua_riwayat)
+
+        # Jaga agar indeks_awal tetap valid jika jumlah data berubah
+        if indeks_awal >= total_data:
+            indeks_awal = 0
+
+        # 1. Tampilan Header
         tampilan_header_riwayat()
 
-        # 2. Bagian Isi Riwayat Pesan
+        # 2. Tampilan Isi Riwayat Pesan (maksimal 5 pesan terkirim per halaman)
         daftar_penerima = []
-        if hasil_riwayat.empty:
+        indeks_akhir = 0
+
+        if total_data == 0:
+            print(f"Riwayat Pesan Terkirim ({akun_aktif}):")
             print("Belum ada riwayat pesan terkirim.\n")
         else:
-            # Loop menampilkan setiap pesan terkirim beserta nomor urut dan nama penerimanya
-            for nomor, (_, row) in enumerate(hasil_riwayat.iterrows(), start=1):
-                id_penerima = row["Penerima"].strip()
-                daftar_penerima.append(id_penerima)
+            # Loop mengumpulkan seluruh ID penerima agar nomor profil konsisten di semua halaman
+            for item in semua_riwayat:
+                daftar_penerima.append(item[kolom_penerima].strip())
 
-                # Cari nama penerima di df_Profile berdasarkan kolom pertama (User_ID)
-                cocok_profil = df_Profile[df_Profile.iloc[:, 0].str.strip() == id_penerima]
-                nama_tampil = cocok_profil.iloc[0, 1].strip() if not cocok_profil.empty else id_penerima
+            # Menentukan batas akhir indeks potongan data untuk halaman saat ini
+            indeks_akhir = min(indeks_awal + batas_per_halaman, total_data)
+            potongan_riwayat = semua_riwayat[indeks_awal:indeks_akhir]
 
-                print(f"{nomor}. [{nama_tampil}]\nPesan anda:\n\"{row['Pesan']}\"\n")
-        # 3. Bagian Pilihan Opsi
-        pilihan_riwayat()
-        OpsiHistory = CheckFailure_OpsiHistory()
+            print(f"============ RIWAYAT ({akun_aktif}) ============")
+            print("Jumlah riwayat ditemukan :", total_data)
+            print(f"Menampilkan riwayat      : {indeks_awal + 1} - {indeks_akhir} dari {total_data}\n")
 
-        if OpsiHistory == 1:
-            if len(daftar_penerima) == 0:
-                print("Riwayat masih kosong, tidak ada profil yang bisa dilihat.")
-                input("Tekan Enter untuk melanjutkan...")
-            else:
-                LihatDetailProfil(daftar_penerima)
+            # Loop menampilkan maksimal 5 pesan terkirim pada halaman aktif
+            for nomor, row in enumerate(potongan_riwayat, start=indeks_awal + 1):
+                id_penerima = row[kolom_penerima].strip()
+                isi_pesan = row[kolom_pesan].strip()
+
+                cocok_profil = df_Profile[df_Profile[kolom_id].str.strip().str.lower() == id_penerima.lower()]
+
+                # Ubah tabel hasil filter jadi list dictionary biar gampang dibaca per baris
+                daftar_cocok = cocok_profil.to_dict(orient="records")
+
+                if len(daftar_cocok) > 0 and daftar_cocok[0][kolom_nama].strip():
+                    nama_tampil = daftar_cocok[0][kolom_nama].strip()
+                else:
+                    nama_tampil = id_penerima
+
+                print(f"==================== PROFIL {nomor} ====================")
+                print(f"Nama     : {nama_tampil}")
+                print("Isi Pesan:")
+                print(f'"{isi_pesan}"\n')
+
+        # 3. Bagian Pilihan Opsi dengan navigasi halaman dinamis
+        ada_halaman_sebelumnya = indeks_awal > 0
+        ada_halaman_berikutnya = indeks_akhir < total_data
+
+        opsi_valid = pilihan_riwayat(
+            total_data,
+            ada_halaman_sebelumnya,
+            ada_halaman_berikutnya
+        )
+
+        OpsiHistory = CheckFailure_OpsiHistory(opsi_valid)
+
+        if OpsiHistory == "1":
+            LihatDetailProfil(daftar_penerima, df_Profile, indeks_awal + 1, indeks_akhir)
+        elif OpsiHistory == "2":  # Menjalankan fitur tarik kembali pesan
+            TarikPesan_History(semua_riwayat, df_PesanTerkirim, indeks_awal + 1, indeks_akhir)
+        elif OpsiHistory == "3" and ada_halaman_berikutnya:  # Dari opsi "2" menjadi "3"
+            indeks_awal += batas_per_halaman
+        elif OpsiHistory == "4" and ada_halaman_sebelumnya:  # Dari opsi "3" menjadi "4"
+            indeks_awal = max(0, indeks_awal - batas_per_halaman)
 
 
 # Biar ga langsung jalan kalau pakai import
